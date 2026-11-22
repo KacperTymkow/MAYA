@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya · local assistant for your paperwork</title>
+<meta name="description" content="Maya files your contracts, policies, tax returns and bills, and answers plain-language questions with the document the answer came from. Source-available, runs entirely on your computer.">
+<meta property="og:title" content="Maya · local assistant for your paperwork">
+<meta property="og:description" content="Ask about your paperwork. Get the answer and the document it came from. Source-available, offline.">
+<meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- The page loads nothing from other domains (fonts, scripts, analytics): Maya promises privacy, so the page keeps it too. -->
+<style>
+:root {
+  --bg: #F5F2EA; --surface: #FBF9F4; --ink: #1C1A17; --muted: #5F5A50; --rule: #DDD6C6; --rule-strong: #C9C0AC;
+  --accent: #1F6B52; --accent-ink: #FFFFFF; --accent-soft: #E1EFE8; --ok: #1F6B52; --warn: #8F5B00;
+  --k-added: #1F6B52; --k-changed: #1F5FA8; --k-fixed: #9A4A10; --k-security: #B42318; --k-removed: #5F5A50;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, "Bitstream Charter", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111214; --surface: #1A1B1F; --ink: #E6E6E9; --muted: #9A9CA3; --rule: #2A2C31; --rule-strong: #3A3D44;
+    --accent: #A6E8C2; --accent-ink: #111214; --accent-soft: #1E2A24; --ok: #A6E8C2; --warn: #E0B04A;
+    --k-added: #A6E8C2; --k-changed: #8FB0EE; --k-fixed: #E7A15F; --k-security: #F2867B; --k-removed: #A39C8C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111214; --surface: #1A1B1F; --ink: #E6E6E9; --muted: #9A9CA3; --rule: #2A2C31; --rule-strong: #3A3D44;
+  --accent: #A6E8C2; --accent-ink: #111214; --accent-soft: #1E2A24; --ok: #A6E8C2; --warn: #E0B04A;
+  --k-added: #A6E8C2; --k-changed: #8FB0EE; --k-fixed: #E7A15F; --k-security: #F2867B; --k-removed: #A39C8C;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+code { font: .9em var(--mono); background: var(--accent-soft); padding: .1em .35em; border-radius: 4px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 600px) { .wrap { padding: 0 16px; } body { font-size: 16px; } }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; }
+
+/* --- header --- */
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--rule); }
+.brand { font: 600 18px/1 var(--mono); color: var(--ink); text-decoration: none; display: flex; gap: 9px; align-items: center; }
+.brand .mark { width: 24px; height: 24px; transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.brand:hover .mark { transform: rotate(90deg); }
+/* Logo next to "Ask", the size of a capital letter: one full sequence after the page opens (tiles fly in, merge into one, the halo pulses out and back,
+   tiles separate), then it stays as the logo. No animation with "reduce motion". */
+.hero-mark { width: .82em; height: .82em; overflow: visible; display: inline-block; vertical-align: -.06em; margin: 0 .16em 0 -.04em; }
+.hero-mark .one, .hero-mark .halo { opacity: 0; }
+.hero-mark .t, .hero-mark .one, .hero-mark .halo { transform-box: fill-box; transform-origin: center;
+  animation: 4.5s cubic-bezier(.65, 0, .35, 1) .3s 1 both; }
+.hero-mark .t1 { animation-name: m1; } .hero-mark .t2 { animation-name: m2; } .hero-mark .t3 { animation-name: m3; }
+.hero-mark .t4 { animation-name: m4; } .hero-mark .one { animation-name: mone; } .hero-mark .halo { animation-name: mhalo; }
+@keyframes m1 { 0%, 15% { transform: none; } 30%, 65% { transform: translate(1.5px, 1.5px); } 82%, 100% { transform: none; } }
+@keyframes m2 { 0% { transform: translate(9px, -9px) scale(.4); opacity: 0; } 15% { transform: none; opacity: 1; }
+  30%, 65% { transform: translate(-1.5px, 1.5px); opacity: 1; } 82%, 100% { transform: none; opacity: 1; } }
+@keyframes m3 { 0% { transform: translate(-9px, 9px) scale(.4); opacity: 0; } 15% { transform: none; opacity: 1; }
+  30%, 65% { transform: translate(1.5px, -1.5px); opacity: 1; } 82%, 100% { transform: none; opacity: 1; } }
+@keyframes m4 { 0% { transform: translate(9px, 9px) scale(.4); opacity: 0; } 15% { transform: none; opacity: 1; }
+  30%, 65% { transform: translate(-1.5px, -1.5px); opacity: 1; } 82%, 100% { transform: none; opacity: 1; } }
+@keyframes mone { 0%, 27% { opacity: 0; } 34%, 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes mhalo { 0%, 34% { opacity: 0; transform: scale(.95); } 41% { opacity: .95; transform: scale(1); }
+  49% { opacity: .35; transform: scale(1.22); } 57% { opacity: .95; transform: scale(1); } 65%, 100% { opacity: 0; transform: scale(.95); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-mark .t, .hero-mark .one, .hero-mark .halo { animation: none; }
+  .brand .mark { transition: none; }
+}
+nav.links { display: flex; gap: 22px; align-items: center; font-size: 15px; }
+nav.links a { color: var(--muted); text-decoration: none; }
+nav.links a:hover { color: var(--ink); }
+nav.links a.cta-link { color: var(--accent); border: 1px solid var(--accent); padding: 6px 12px; border-radius: 6px; }
+@media (max-width: 760px) { nav.links a.opt { display: none; } }
+nav.links a.cta-link { display: inline-flex; align-items: center; gap: 7px; }
+.gh svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.gh-stats { display: inline-flex; align-items: center; gap: 10px; padding-left: 9px; margin-left: 2px; border-left: 1px solid currentColor; font-variant-numeric: tabular-nums; }
+.gh-stats span { display: inline-flex; align-items: center; gap: 4px; }
+.gh-stats svg { width: 14px; height: 14px; }
+
+/* --- buttons --- */
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 6px; font: 600 15px/1 var(--sans);
+       text-decoration: none; border: 1px solid var(--ink); color: var(--ink); background: transparent; cursor: pointer; }
+.btn:hover { background: var(--surface); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btns { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* --- hero --- */
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; padding: 64px 0 72px; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 0 56px; } }
+.meta { font: 13px/1.4 var(--mono); color: var(--muted); margin: 0 0 22px; }
+.meta b { color: var(--ok); font-weight: 600; }
+.meta.under { margin: 12px 2px 0; }
+h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.1; margin: 0 0 22px; }
+.lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; }
+.lead strong { color: var(--ink); }
+
+/* --- terminal (the product, always dark like the real thing) --- */
+.term { background: #111214; color: #E6E6E9; border-radius: 10px; border: 1px solid #2A2C31; overflow: hidden; }
+.term .bar { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #2A2C31;
+             font: 12.5px/1.3 var(--mono); color: #9A9CA3; }
+.term .bar b { color: #A6E8C2; }
+.term .bar i { font-style: normal; color: #4ADE80; }
+.chat { padding: 24px 18px 18px; display: flex; flex-direction: column; gap: 20px; font-size: 15px; }
+.bubble { position: relative; border: 1.5px solid #A6E8C2; border-radius: 14px; padding: 13px 15px 11px; max-width: 88%; }
+.bubble .who { position: absolute; top: -10px; left: 12px; padding: 0 7px; background: #111214; font: 600 12.5px/19px var(--mono); color: #A6E8C2; }
+.bubble.me { align-self: flex-end; border-color: #2A2C31; background: #24262B; }
+.bubble.me .who { left: auto; right: 12px; color: #9A9CA3; }
+.src { display: block; margin-top: 9px; font: 12.5px/1.5 var(--mono); color: #9A9CA3; word-break: break-all; }
+.src u { color: #A6E8C2; text-underline-offset: 3px; }
+.prompt { margin: 0 18px 18px; border: 1.5px solid #2A2C31; border-radius: 12px; padding: 11px 14px; font: 13.5px/1.3 var(--mono); color: #9A9CA3; }
+.prompt span { color: #A6E8C2; margin-right: 8px; }
+/* Animated demo (script at the bottom): bubbles appear one by one, the question is typed into the prompt. */
+.bubble.off { opacity: 0; transform: translateY(6px); }
+.bubble { transition: opacity .35s ease, transform .35s ease; }
+#ptext.typed { color: #E6E6E9; }
+.pcaret { display: none; width: .55em; height: 1.05em; margin-left: 2px; vertical-align: -.2em; background: #A6E8C2; animation: blink 1s steps(1) infinite; }
+.typing .pcaret { display: inline-block; }
+@keyframes blink { 50% { opacity: 0; } }
+.tiles { font-family: var(--mono); letter-spacing: .25em; margin-right: 6px; }
+.tiles .on { color: #A6E8C2; } .tiles .off { color: #3A3D44; }
+.searching { color: #9A9CA3; font-style: italic; }
+/* Start of the demo: a plain shell, "maya" typed and Enter, then the start screen, then Maya's interface. */
+.term { position: relative; }
+.sh-screen { position: absolute; inset: 0; z-index: 2; background: #111214; padding: 16px 18px; font: 14px/1.6 var(--mono); color: #E6E6E9;
+         transition: opacity .45s ease; }
+.sh-screen.fade { opacity: 0; }
+.sh-screen .sp { color: #9A9CA3; }
+.shcaret { display: inline-block; width: .55em; height: 1.05em; margin-left: 1px; vertical-align: -.2em; background: #E6E6E9; animation: blink 1s steps(1) infinite; }
+.boot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; }
+.boot[hidden] { display: none; }
+.boot-mark { width: 56px; height: 56px; margin: 0 0 8px; }
+.boot-name { font: 600 15px/1 var(--mono); color: #E6E6E9; margin-bottom: 14px; letter-spacing: .08em; }
+.boot-line { font: 13px/1.7 var(--mono); color: #9A9CA3; transition: opacity .3s ease; }
+.boot-line.off { opacity: 0; }
+.boot-line .ok { color: #A6E8C2; }
+@media (max-width: 600px) { .term .bar .opt { display: none; } }
+
+/* --- sections --- */
+section { padding: 72px 0; border-top: 1px solid var(--rule); }
+.head { display: grid; grid-template-columns: 220px 1fr; gap: 32px; margin-bottom: 36px; }
+@media (max-width: 800px) { .head { grid-template-columns: 1fr; gap: 6px; } }
+.label { font: 600 13px/1.9 var(--mono); color: var(--muted); }
+h2 { font-size: clamp(28px, 3.4vw, 38px); line-height: 1.15; margin: 0 0 12px; }
+.intro { color: var(--muted); margin: 0; max-width: 40em; }
+.body { margin-left: 252px; }
+@media (max-width: 800px) { .body { margin-left: 0; } }
+
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; counter-reset: s; }
+@media (max-width: 800px) { ol.steps { grid-template-columns: 1fr; gap: 24px; } }
+ol.steps li { counter-increment: s; border-top: 2px solid var(--ink); padding-top: 14px; }
+ol.steps li::before { content: counter(s); display: block; font: 600 34px/1 var(--serif); color: var(--accent); margin-bottom: 12px; }
+ol.steps h3, .principles h3 { font-size: 20px; margin: 0 0 6px; }
+ol.steps p, .principles p { margin: 0; color: var(--muted); font-size: 16px; }
+
+.principles { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 700px) { .principles { grid-template-columns: 1fr; } }
+.principles li { padding-left: 18px; border-left: 2px solid var(--accent); }
+
+/* --- install --- */
+.install { border: 1px solid var(--rule-strong); border-radius: 8px; padding: 24px; background: var(--surface); }
+@media (max-width: 600px) { .install { padding: 16px; } }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 20px; flex-wrap: wrap; }
+.tab { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: 600 15px/1 var(--sans);
+       padding: 10px 16px 12px; cursor: pointer; display: flex; gap: 8px; align-items: center; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .soon { font: 600 11px/1 var(--mono); color: var(--warn); }
+.cmd { display: flex; border: 1px solid var(--rule-strong); border-radius: 6px; overflow: hidden; background: var(--bg); }
+.cmd code { flex: 1; padding: 14px 16px; font: 14.5px/1.5 var(--mono); background: none; border-radius: 0; overflow-x: auto; white-space: nowrap; }
+.cmd code .pr { color: var(--accent); user-select: none; margin-right: 10px; }
+.copy { border: 0; border-left: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: 600 14px/1 var(--sans);
+        padding: 0 18px; cursor: pointer; min-width: 108px; }
+.copy:disabled { color: var(--muted); cursor: not-allowed; }
+.note { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
+.note.warn { color: var(--warn); }
+kbd { font: 600 12.5px/1 var(--mono); padding: 3px 6px; border: 1px solid var(--rule-strong); border-bottom-width: 2px; border-radius: 5px;
+      background: var(--bg); color: var(--ink); white-space: nowrap; }
+.note b { color: var(--ink); font-weight: 600; }
+.reqs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--muted); }
+@media (max-width: 700px) { .reqs { grid-template-columns: 1fr; gap: 12px; } }
+.reqs b { display: block; color: var(--ink); }
+
+/* --- roadmap & changelog (generated by scripts/site.py) --- */
+.roadmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+@media (max-width: 800px) { .roadmap { grid-template-columns: 1fr; gap: 24px; } }
+.roadmap h3 { font-size: 22px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.roadmap .col:first-child h3 { border-bottom-color: var(--accent); }
+.roadmap ul, .release ul { list-style: none; margin: 0; padding: 0; }
+.roadmap li { padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; color: var(--muted); }
+.roadmap li strong { display: block; color: var(--ink); font-weight: 600; }
+.release { display: grid; grid-template-columns: 140px 1fr; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+@media (max-width: 700px) { .release { grid-template-columns: 1fr; gap: 8px; } }
+.release h3 { font: 600 15px/1.6 var(--mono); margin: 0; color: var(--ink); }
+.release li { padding: 3px 0 3px 92px; position: relative; font-size: 15.5px; }
+.kind { position: absolute; left: 0; top: 6px; width: 80px; font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.k-added { color: var(--k-added); } .k-changed { color: var(--k-changed); } .k-fixed { color: var(--k-fixed); }
+.k-security { color: var(--k-security); } .k-removed { color: var(--k-removed); }
+details.older summary { cursor: pointer; padding: 16px 0; color: var(--accent); font-weight: 600; }
+.more { margin: 20px 0 0; font-size: 15px; }
+
+/* --- contribute --- */
+.split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+.prose p { margin: 0 0 16px; }
+.ways { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.ways a { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+.ways a:hover span:first-child { color: var(--accent); }
+.ways small { display: block; color: var(--muted); font-size: 14px; }
+.ways .arrow { color: var(--accent); font-family: var(--mono); }
+pre.shell { margin: 20px 0 0; padding: 14px 16px; border-radius: 6px; background: #111214; color: #E6E6E9; font: 13.5px/1.6 var(--mono); overflow-x: auto; }
+pre.shell span { color: #A6E8C2; user-select: none; }
+.stack { font: 13px/1.6 var(--mono); color: var(--muted); margin: 14px 0 0; }
+.share { margin-top: 40px; padding: 28px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft);
+         display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; }
+@media (max-width: 860px) { .share { grid-template-columns: 1fr; padding: 20px; } }
+.share h3 { margin: 0 0 6px; font-size: 24px; }
+.share p { margin: 0; color: var(--muted); max-width: 36em; }
+.share-actions { display: grid; gap: 12px; justify-items: start; }
+.socials { display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 8px; }
+@media (max-width: 420px) { .socials { grid-template-columns: 1fr 1fr; } }
+.social { display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border: 1px solid var(--rule-strong); border-radius: 8px;
+          background: var(--surface); color: var(--ink); font: 600 14.5px/1 var(--sans); cursor: pointer; transition: border-color .15s, transform .15s; }
+.social:hover { border-color: var(--accent); transform: translateY(-1px); }
+.social svg { width: 22px; height: 22px; flex: none; }
+.share-note { font-size: 13.5px; color: var(--accent) !important; min-height: 1.4em; }
+
+/* --- feedback form --- */
+form.feedback { border: 1px solid var(--rule-strong); border-radius: 8px; padding: 24px; background: var(--surface); display: grid; gap: 18px; }
+@media (max-width: 600px) { form.feedback { padding: 16px; } }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend, label.field { font-weight: 600; font-size: 15px; margin-bottom: 8px; display: block; padding: 0; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; }
+.choices label { cursor: pointer; }
+.choices input { position: absolute; opacity: 0; }
+.choices span { display: inline-block; padding: 8px 14px; border: 1px solid var(--rule-strong); border-radius: 6px; font-size: 15px; }
+.choices input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.choices input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stars { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.stars input { position: absolute; opacity: 0; }
+.stars label { font-size: 26px; line-height: 1; color: var(--rule-strong); cursor: pointer; padding: 0 2px; }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: var(--accent); }
+.stars input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea, input[type="text"] { width: 100%; font: 16px/1.5 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule-strong);
+                               border-radius: 6px; padding: 10px 12px; }
+textarea { min-height: 130px; resize: vertical; }
+.formnote { font-size: 14px; color: var(--muted); margin: 0; }
+.error { color: var(--k-security); font-size: 14px; margin: 0; }
+
+/* --- contributors (generated by scripts/site.py) --- */
+ol.people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+ol.people li { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+               padding: 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+.avatar { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft);
+          color: var(--accent); font: 600 15px/1 var(--mono); }
+ol.people .who { font-weight: 600; } ol.people .who a { color: var(--ink); }
+ol.people .count { font: 13px/1.4 var(--mono); color: var(--muted); }
+
+footer { border-top: 1px solid var(--rule); padding: 32px 0 48px; color: var(--muted); font-size: 15px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
+footer a { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-nav" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="54" y2="54"><stop offset="0" stop-color="#B4EDCB"/><stop offset="1" stop-color="#1F6B52"/></linearGradient></defs><g transform="rotate(45 32 32)"><rect x="14.5" y="14.5" width="16" height="16" rx="3.5" fill="url(#lg-nav)"/><rect x="33.5" y="14.5" width="16" height="16" rx="3.5" fill="url(#lg-nav)"/><rect x="14.5" y="33.5" width="16" height="16" rx="3.5" fill="url(#lg-nav)"/><rect x="33.5" y="33.5" width="16" height="16" rx="3.5" fill="url(#lg-nav)"/></g></svg> maya</a>
+    <nav class="links" aria-label="Main">
+      <a class="opt" href="#install">Install</a>
+      <a class="opt" href="#roadmap">Roadmap</a>
+      <a class="opt" href="#changelog">Changelog</a>
+      <a class="opt" href="#contribute">Contribute</a>
+      <!-- Icons: Octicons by GitHub, MIT License. Numbers: /api/github (fetched by the server, cached for a day). -->
+      <a class="cta-link gh" href="https://github.com/KacperTymkow/MAYA"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub<span class="gh-stats" id="gh-stats" hidden><span title="Stars"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/></svg><b id="gh-stars"></b></span><span title="Forks"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg><b id="gh-forks"></b></span></span></a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <h1><svg class="hero-mark" viewBox="0 0 64 64" role="img" aria-label="Maya logo"><defs><linearGradient id="lg-hero" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="54" y2="54"><stop offset="0" stop-color="#B4EDCB"/><stop offset="1" stop-color="#1F6B52"/></linearGradient></defs><g transform="rotate(45 32 32)"><rect class="halo" x="11.5" y="11.5" width="41" height="41" rx="9" fill="none" stroke="#4CC79A" stroke-width="1.6"/><rect class="t t1" x="14.5" y="14.5" width="16" height="16" rx="3.5" fill="url(#lg-hero)"/><rect class="t t2" x="33.5" y="14.5" width="16" height="16" rx="3.5" fill="url(#lg-hero)"/><rect class="t t3" x="14.5" y="33.5" width="16" height="16" rx="3.5" fill="url(#lg-hero)"/><rect class="t t4" x="33.5" y="33.5" width="16" height="16" rx="3.5" fill="url(#lg-hero)"/><rect class="one" x="14.5" y="14.5" width="35" height="35" rx="7" fill="url(#lg-hero)"/></g></svg>Ask about your paperwork. Get the answer and the document it came from.</h1>
+        <p class="lead">Maya is a local assistant for your personal archive: contracts, insurance policies, tax returns, bills
+          and warranties. It files new documents for you and answers plain questions, <strong>always pointing to the source
+          file</strong>. Everything runs <strong>on your own computer</strong>.</p>
+        <div class="btns">
+          <a class="btn primary" href="#install">Install Maya</a>
+          <a class="btn" href="https://github.com/KacperTymkow/MAYA">View on GitHub</a>
+        </div>
+      </div>
+
+      <figure style="margin:0">
+        <div class="term" role="img" aria-label="Example conversation with Maya in the terminal">
+          <div class="sh-screen" hidden>
+            <div class="shell-line"><span class="sp">~ $</span> <span id="shcmd"></span><b class="shcaret"></b></div>
+            <div class="boot" hidden>
+              <svg class="boot-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-boot" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="54" y2="54"><stop offset="0" stop-color="#B4EDCB"/><stop offset="1" stop-color="#1F6B52"/></linearGradient></defs><g transform="rotate(45 32 32)"><rect x="14.5" y="14.5" width="16" height="16" rx="3.5" fill="url(#lg-boot)"/><rect x="33.5" y="14.5" width="16" height="16" rx="3.5" fill="url(#lg-boot)"/><rect x="14.5" y="33.5" width="16" height="16" rx="3.5" fill="url(#lg-boot)"/><rect x="33.5" y="33.5" width="16" height="16" rx="3.5" fill="url(#lg-boot)"/></g></svg>
+              <div class="boot-name">maya</div>
+              <div class="boot-line">Checking the archive and the model…</div>
+              <div class="boot-line"><span class="ok">✓</span> archive: 47 documents</div>
+              <div class="boot-line"><span class="ok">✓</span> local model ready</div>
+            </div>
+          </div>
+          <div class="bar"><span><b>◆ maya</b></span><span><i>●</i> local model<span class="opt"> · archive: 47 documents</span></span></div>
+          <div class="chat">
+            <div class="bubble me"><span class="who">You</span><span class="say">Is the fridge still under warranty?</span></div>
+            <div class="bubble"><span class="who">◆ Maya</span><span class="say">Yes, your warranty (AGD Market) is valid until 10 June 2027, about 7 months left.
+              <span class="src">⎿ source: <u>08_Zakupy/2025/2025-06-10_agd-market_zakup.pdf</u></span></span></div>
+            <div class="bubble me"><span class="who">You</span><span class="say">Do I have a car leasing contract?</span></div>
+            <div class="bubble"><span class="who">◆ Maya</span><span class="say">I don't know: nothing in your archive covers that.</span></div>
+          </div>
+          <div class="prompt"><span>›</span><span id="ptext">Ask about a document, or type /</span><b class="pcaret" aria-hidden="true"></b></div>
+        </div>
+        <p class="meta under">Illustrative animation: in your terminal Maya looks a little different.</p>
+      </figure>
+    </div>
+
+    <section id="how">
+      <div class="head"><div class="label">How it works</div>
+        <div><h2>Drop in your papers. Ask. Get the file.</h2>
+          <p class="intro">Maya doesn't do your maths and doesn't make things up. It finds the one piece of information you
+            asked for and shows you the document where it found it.</p></div></div>
+      <ol class="steps">
+        <li><h3>Add a file or a whole folder</h3><p>Maya recognises the document type, the other party and the date, gives
+          the file a clear name and proposes a folder. When it isn't sure, it asks.</p></li>
+        <li><h3>Approve the plan</h3><p>Before writing anything, Maya shows exactly what goes where. Nothing changes until you
+          press Save, and your originals stay untouched.</p></li>
+        <li><h3>Ask in plain words</h3><p>"When does my car insurance end?", "Where is my 2025 tax return?" The answer comes
+          with the path to the file, one click away.</p></li>
+      </ol>
+    </section>
+
+    <section id="principles">
+      <div class="head"><div class="label">Principles</div>
+        <div><h2>Built so you don't have to trust it blindly.</h2>
+          <p class="intro">Financial, medical and personal documents are the most private data you own. Maya's safety rules are part of
+            the code, not a setting.</p></div></div>
+      <ul class="principles">
+        <li><h3>Everything stays on your computer</h3><p>The language model runs locally on an ordinary CPU. After
+          installation Maya works without the internet.</p></li>
+        <li><h3>Originals are never touched</h3><p>Maya copies and files, but never edits, converts or deletes your files.
+          Digital signatures in PDFs stay valid.</p></li>
+        <li><h3>Your documents, your types</h3><p>Maya is flexible. Add any kind of document you want it to sort: one map
+          describes how to recognise it, which folder it goes to, how the file is named and which tags it gets. No
+          programming needed.</p></li>
+        <li><h3>It says "I don't know"</h3><p>When the archive has no answer, Maya says so. Dates and deadlines are computed
+          by code, not guessed by the model.</p></li>
+      </ul>
+    </section>
+
+    <section id="install">
+      <div class="head"><div class="label">Install</div>
+        <div><h2>One command in your terminal.</h2>
+          <p class="intro">The installer checks what is missing, installs Maya and its local model, and tells you how to
+            start.</p></div></div>
+      <div class="install">
+        <div class="tabs" role="tablist" aria-label="Operating system">
+          <button class="tab" role="tab" id="tab-linux" data-os="linux" aria-selected="true" aria-controls="panel">Linux</button>
+          <button class="tab" role="tab" id="tab-macos" data-os="macos" aria-selected="false" aria-controls="panel">macOS</button>
+          <button class="tab" role="tab" id="tab-windows" data-os="windows" aria-selected="false" aria-controls="panel">Windows</button>
+        </div>
+        <div id="panel" role="tabpanel" aria-labelledby="tab-linux">
+          <div class="cmd">
+            <code><span class="pr" id="prompt">$</span><span id="cmd-text">curl -fsSL https://&lt;this-site&gt;/install.sh | sh</span></code>
+            <button class="copy" id="copy" type="button">Copy</button>
+          </div>
+          <p class="note" id="where">Paste it into a terminal and press Enter.</p>
+          <p class="note warn" id="status" hidden></p>
+        </div>
+        <div class="reqs">
+          <div><b>A CPU is enough</b>No graphics card needed. Maya is developed on an ordinary laptop.</div>
+          <div><b>About 2 GB of memory</b>Used by the local model while it works (measured on a laptop without a GPU).</div>
+          <div><b>A few GB of disk</b>For the language model, downloaded once during installation.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="head"><div class="label">Roadmap</div>
+        <div><h2>What's being built.</h2>
+          <p class="intro">Priorities change with feedback, so <a href="#feedback">tell us</a> what you need.</p></div></div>
+<!-- site:roadmap -->
+<div class="roadmap"><div class="col"><h3>Now</h3><ul><li><strong>Full-screen terminal interface.</strong> Chat with Maya, pick files in a window, approve the upload plan, review documents Maya was unsure about.</li><li><strong>One-command install.</strong> A single line in the terminal installs Maya and its local model. Linux first, then macOS and Windows.</li><li><strong>First run on any computer.</strong> Choose where your archive lives and tell Maya who you are, without editing config files.</li></ul></div><div class="col"><h3>Next</h3><ul><li><strong>English interface.</strong> Maya speaks English as well as Polish.</li><li><strong>Answers as lists.</strong> &quot;Show the bills I issued in 2025&quot; returns every matching document with its dates and amounts.</li><li><strong>Better understanding of questions.</strong> Synonyms and paraphrases find the same document as the exact words.</li><li><strong>Stronger protection against poisoned documents.</strong> Content that tries to instruct the assistant is caught and set aside.</li></ul></div><div class="col"><h3>Later</h3><ul><li><strong>Read-only email.</strong> Find contracts and invoices in your mailbox and file the attachments. Maya never sends, moves or deletes mail.</li><li><strong>Calendar and tasks.</strong> Reminders before a contract or policy ends, written only after you confirm.</li><li><strong>Encrypted backups.</strong> Backups of the archive with a tested restore.</li><li><strong>Choice of local models.</strong> Swap the model for a bigger or a different one when your computer can run it.</li><li><strong>Voice.</strong> Ask questions out loud, locally.</li></ul></div></div>
+<!-- /site:roadmap -->
+      <p class="more"><a href="https://github.com/KacperTymkow/MAYA/blob/main/ROADMAP.md">Full roadmap on GitHub →</a></p>
+    </section>
+
+    <section id="changelog">
+      <div class="head"><div class="label">Changelog</div>
+        <div><h2>Patch notes.</h2>
+          <p class="intro">New features, improvements, fixes and security updates, newest first.</p></div></div>
+<!-- site:changelog -->
+<div class="changelog"><article class="release"><h3>2026-11-22</h3><ul><li><span class="kind k-added">Added</span> One-command installer for Linux (<code>install.sh</code>, served by the website): installs uv and Ollama if they are missing, builds the local model, installs the <code>maya</code> command and checks that it starts. Running it again updates Maya. It will be switched on on the website once the repository is public, because it downloads Maya from there. It stops with a clear message when <code>curl</code>, <code>tar</code> or <code>zstd</code> is missing, or when the disk is too small.</li><li><span class="kind k-fixed">Fixed</span> The Linux installer adds the <code>maya</code> command to the PATH of new terminals also when uv was installed earlier by the system&#x27;s package manager.</li><li><span class="kind k-fixed">Fixed</span> <code>maya --help</code> no longer crashes on Windows when its output is redirected (Polish letters outside the cp1252 code page).</li><li><span class="kind k-fixed">Fixed</span> The installer uses the dependency versions from <code>uv.lock</code>, the ones that are tested and audited, instead of the newest available.</li><li><span class="kind k-fixed">Fixed</span> A regular (not editable) installation now includes the document-type map and tag vocabulary (<code>skille/</code>); before, <code>maya</code> failed to start unless it was installed from a clone of the repository.</li></ul></article><article class="release"><h3>2026-11-19</h3><ul><li><span class="kind k-changed">Changed</span> Maya is now licensed under the <a href="https://github.com/KacperTymkow/MAYA/blob/main/LICENSE.md">PolyForm Noncommercial License 1.0.0</a>: free to use, change and share for any non-commercial purpose. The website and README call it source-available, not open source, because commercial use is not allowed.</li><li><span class="kind k-changed">Changed</span> Maya no longer has any archive location built in: it uses the folder chosen with <code>/path</code>, or a list of places to try in order (<code>ARCHIWUM_KANDYDACI</code>, for example the same drive over the network or USB). Without either, it asks you to point it to your archive with <code>/path</code>.</li><li><span class="kind k-fixed">Fixed</span> Refreshing the archive&#x27;s <code>index.md</code> files (<code>python -m maya.okf refresh</code>) now also updates folders that only hold other folders, so after documents are removed they no longer list empty folders or show wrong counts.</li></ul></article><details class="older"><summary>Earlier changes</summary><article class="release"><h3>2026-11-06</h3><ul><li><span class="kind k-added">Added</span> Commands and their descriptions are now in English (<code>/upload</code>, <code>/check</code>, <code>/review</code>, <code>/me</code>, <code>/mode</code>, <code>/path</code>, <code>/status</code>, <code>/help</code>, <code>/theme</code>, <code>/clear</code>, <code>/index</code>, <code>/okf</code>, <code>/exit</code>); the earlier Polish names still work.</li><li><span class="kind k-added">Added</span> Website with install commands for Linux, macOS and Windows (the installers themselves are in progress), roadmap, patch notes, a feedback form and the list of contributors.</li><li><span class="kind k-added">Added</span> Questions like &quot;where is my tax return?&quot; or &quot;show my electricity bills&quot; are answered by code with a list of matching documents, without waiting for the model.</li><li><span class="kind k-changed">Changed</span> New look: &quot;Maya green&quot; (mint on a graphite interface, deep archive green on the light website) and a new logo of four diamonds forming one.</li><li><span class="kind k-changed">Changed</span> Typing <code>/</code> opens a list of commands with an explanation, an example and the current setting for each; you can search by what you want to do, not only by command name.</li><li><span class="kind k-changed">Changed</span> After checking a file, &quot;Fix and upload&quot; opens its recognised fields (type, other party, date, tax year) for correction before anything is saved.</li><li><span class="kind k-changed">Changed</span> <code>/path</code> shows where your archive is and lets you point Maya to it (for example a USB drive); Maya remembers the choice and can set up a new archive in an empty folder.</li><li><span class="kind k-changed">Changed</span> <code>/theme</code> opens a list of colour themes with a live preview: moving through the list recolours Maya immediately.</li><li><span class="kind k-changed">Changed</span> The terminal interface has five colour themes (Ctrl+T) and shows the logo instead of the large MAYA lettering; while searching, a light moves across four tiles.</li><li><span class="kind k-changed">Changed</span> When the model cannot find the answer inside the documents, Maya says so and still points to the closest documents.</li><li><span class="kind k-changed">Changed</span> Review of uncertain documents explains the reason in plain words and starts on Maya&#x27;s best guess for the document type.</li><li><span class="kind k-fixed">Fixed</span> Review no longer accepts the archive owner as the other party of a document.</li><li><span class="kind k-removed">Removed</span> The separate demo archive and its generated PDFs: demos now run on the regular test archive.</li></ul></article><article class="release"><h3>2026-11-05</h3><ul><li><span class="kind k-added">Added</span> Full-screen terminal interface (<code>maya --tui</code>): chat bubbles, colour themes, command palette, clickable sources.</li><li><span class="kind k-added">Added</span> Command menu after <code>/</code> and file navigation after <code>@</code>, upload with a folder picker, a plan to approve and an explicit &quot;Save&quot;.</li></ul></article><article class="release"><h3>2026-11-04</h3><ul><li><span class="kind k-added">Added</span> Questions about validity (&quot;when does my internet contract end?&quot;) are answered by code from the document card, in natural language: date, time left, yes or no.</li><li><span class="kind k-added">Added</span> Search narrows results by the categories named in the question, so an unrelated document is no longer offered as an answer.</li><li><span class="kind k-fixed">Fixed</span> Two documents with the same date and party no longer overwrite each other: the second gets a <code>-2</code> suffix.</li></ul></article><article class="release"><h3>2026-10-28</h3><ul><li><span class="kind k-added">Added</span> One map of document types (contracts, tax forms, policies, bills, purchases, subscriptions): folders, names, tags and recognition rules in a single file.</li><li><span class="kind k-added">Added</span> Quality gate before every commit: dependencies, tests, docstrings, security scan, documentation and a vulnerability audit.</li><li><span class="kind k-security">Security</span> Updated the PDF reader and certificate bundle to versions without known vulnerabilities.</li></ul></article><article class="release"><h3>2026-10-18</h3><ul><li><span class="kind k-added">Added</span> Reading PDF files, with memory limits and masking of identifiers in previews.</li><li><span class="kind k-added">Added</span> Owner profile: Maya knows which party of a document is you, so the other party becomes the counterparty.</li><li><span class="kind k-added">Added</span> Document cards in the Open Knowledge Format, with tags from a closed vocabulary.</li><li><span class="kind k-added">Added</span> Detection of instructions hidden in document content: such documents go to manual review instead of being filed.</li></ul></article><article class="release"><h3>2026-10-17</h3><ul><li><span class="kind k-added">Added</span> First end-to-end version: incoming file, card, full-text index, question with the source file.</li><li><span class="kind k-added">Added</span> Interactive command line with upload, review and conversation modes.</li></ul></article><article class="release"><h3>2026-10-08</h3><ul><li><span class="kind k-added">Added</span> Project skeleton: local language model client, conversation loop and performance benchmark on a laptop CPU.</li></ul></article></details></div>
+<!-- /site:changelog -->
+      <p class="more"><a href="https://github.com/KacperTymkow/MAYA/blob/main/CHANGELOG.md">Full changelog on GitHub →</a></p>
+    </section>
+
+    <section id="contribute">
+      <div class="head"><div class="label">For developers</div>
+        <div><h2>Maya's code is open to read. Come build it.</h2></div></div>
+      <div class="split">
+        <div class="prose">
+          <p>Maya is a source-available project, started and developed by one person. Its core idea is simple: a private assistant that
+            finds the one piece of information you need in a pile of documents and shows you the document it came from.
+            Locally, without the cloud, without guessing.</p>
+          <p>Pull requests, feedback, ideas for improvements and reports of security issues are all very welcome. Small
+            changes are as valuable as big ones: a better recognition rule for one document type helps everyone.</p>
+          <pre class="shell"><span>$ </span>git clone https://github.com/KacperTymkow/MAYA.git
+<span>$ </span>cd MAYA &amp;&amp; uv sync &amp;&amp; uv run pytest</pre>
+          <p class="stack">Python · SQLite FTS5 · Ollama · Textual · runs on CPU</p>
+        </div>
+        <ul class="ways">
+          <li><a href="https://github.com/KacperTymkow/MAYA/pulls"><span>Open a pull request<small>Code, document types, translations, docs.</small></span><span class="arrow">→</span></a></li>
+          <li><a href="https://github.com/KacperTymkow/MAYA/issues/new"><span>Report a bug or suggest a feature<small>Public issue on GitHub.</small></span><span class="arrow">→</span></a></li>
+          <li><a href="https://github.com/KacperTymkow/MAYA/security/advisories/new"><span>Report a security issue privately<small>Not visible to the public until it is fixed.</small></span><span class="arrow">→</span></a></li>
+          <li><a href="#roadmap"><span>Pick something from the roadmap<small>See what is planned now and next.</small></span><span class="arrow">→</span></a></li>
+        </ul>
+      </div>
+      <div class="share" id="share">
+        <div class="share-text"><h3>Like Maya? Spread the word.</h3>
+          <p>Maya is free and non-commercial. If you like the project, simply give it a star on GitHub so more people find it,
+            or share it on your social media. Each button prepares a post that you can edit before publishing.</p></div>
+        <div class="share-actions">
+          <a class="btn primary" href="https://github.com/KacperTymkow/MAYA">★ Star on GitHub</a>
+          <div class="socials">
+            <button class="social" type="button" data-net="linkedin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="currentColor"/><rect x="6" y="10" width="2.6" height="8" fill="var(--surface)"/><circle cx="7.3" cy="6.9" r="1.55" fill="var(--surface)"/><path d="M11 10h2.5v1.2c.5-.8 1.5-1.4 2.8-1.4 2.2 0 3.1 1.4 3.1 3.6V18h-2.6v-4.2c0-1.1-.4-1.8-1.4-1.8s-1.8.7-1.8 1.9V18H11z" fill="var(--surface)"/></svg><span>LinkedIn</span></button>
+            <button class="social" type="button" data-net="facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M13.3 21.9v-7h2.4l.4-2.8h-2.8v-1.8c0-.8.3-1.4 1.5-1.4h1.4V6.4c-.3 0-1.1-.1-2.1-.1-2.1 0-3.4 1.2-3.4 3.5v2.3H8.4v2.8h2.3v7z" fill="var(--surface)"/></svg><span>Facebook</span></button>
+            <button class="social" type="button" data-net="instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.1" cy="6.9" r="1.2" fill="currentColor"/></svg><span>Instagram</span></button>
+            <button class="social" type="button" data-net="x"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="currentColor"/><path d="M6.5 6h3.6l2.6 3.7L16 6h1.6l-4.2 4.8L18 18h-3.6l-2.9-4.1L7.9 18H6.3l4.6-5.2z" fill="var(--surface)"/></svg><span>X</span></button>
+          </div>
+          <p class="share-note" id="share-note" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="feedback">
+      <div class="head"><div class="label">Feedback</div>
+        <div><h2>Not a developer? Tell us what you think.</h2>
+          <p class="intro">A review, an idea or something that didn't work. You don't need to know how to code.</p></div></div>
+      <form class="feedback" id="feedback-form" novalidate>
+        <fieldset>
+          <legend>What would you like to share?</legend>
+          <div class="choices">
+            <label><input type="radio" name="kind" value="Review" checked><span>Review</span></label>
+            <label><input type="radio" name="kind" value="Idea"><span>Idea</span></label>
+            <label><input type="radio" name="kind" value="Problem"><span>Something didn't work</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Your rating (optional)</legend>
+          <div class="stars">
+            <input type="radio" name="rating" id="r5" value="5"><label for="r5" title="5 of 5">★</label>
+            <input type="radio" name="rating" id="r4" value="4"><label for="r4" title="4 of 5">★</label>
+            <input type="radio" name="rating" id="r3" value="3"><label for="r3" title="3 of 5">★</label>
+            <input type="radio" name="rating" id="r2" value="2"><label for="r2" title="2 of 5">★</label>
+            <input type="radio" name="rating" id="r1" value="1"><label for="r1" title="1 of 5">★</label>
+          </div>
+        </fieldset>
+        <div><label class="field" for="fb-text">Your message</label>
+          <textarea id="fb-text" name="text" maxlength="5000" placeholder="What did you like, what is missing, what went wrong?"></textarea></div>
+        <div><label class="field" for="fb-name">Your name (optional)</label>
+          <input type="text" id="fb-name" name="name" maxlength="80" autocomplete="name"></div>
+        <p class="error" id="fb-error" hidden>Please write a few words first.</p>
+        <div class="btns">
+          <button class="btn primary" type="submit">Continue on GitHub</button>
+          <button class="btn" type="button" id="fb-email" hidden>Send by email instead</button>
+        </div>
+        <p class="formnote" id="fb-note">Your message opens as a pre-filled post on GitHub, where you can review it before
+          publishing. Posting there needs a free GitHub account and is public. This page sends nothing by itself.</p>
+      </form>
+    </section>
+
+    <section id="contributors">
+      <div class="head"><div class="label">Contributors</div>
+        <div><h2>Top contributors.</h2>
+          <p class="intro">The people who built Maya, by number of commits on GitHub (updated daily). Want your name here? Open a pull request.</p></div></div>
+<!-- site:contributors -->
+<ol class="people"><li><span class="avatar" aria-hidden="true">KT</span><span class="who"><a href="https://github.com/KacperTymkow">Kacper Tymków</a></span><span class="count">105 commits</span></li></ol>
+<!-- /site:contributors -->
+    </section>
+  </main>
+
+  <footer>
+    <span>Maya · free, source-available, non-commercial · <a href="https://github.com/KacperTymkow/MAYA/blob/main/LICENSE.md">PolyForm Noncommercial License</a></span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/KacperTymkow/MAYA">GitHub</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#changelog">Changelog</a>
+      <a href="terms.html">Terms &amp; Privacy</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+// Repository used for links built in the browser (pre-filled issues).
+const REPO = "https://github.com/KacperTymkow/MAYA";
+// E-mail for feedback from people without a GitHub account. Empty = the "Send by email" button stays hidden.
+const CONTACT_EMAIL = "";
+// Which installers are ready. Set to true only when the script for that system sits in web/ and was tested on a clean system,
+// and its download works without logging in (the installers fetch the source from GitHub: needs a public repository).
+const READY = { linux: false, macos: false, windows: false };
+// Commands use this site's own address, so they work on any domain without hard-coding it.
+const BASE = /^https?:/.test(location.origin) ? location.origin : "https://<this-site>";
+const OS = {
+  linux:   { prompt: "$",   cmd: `curl -fsSL ${BASE}/install.sh | sh`,
+             where: 'Paste it into a terminal and press Enter.' },
+  macos:   { prompt: "$",   cmd: `curl -fsSL ${BASE}/install.sh | sh`,
+             where: 'Paste it into the Terminal app and press Enter.' },
+  windows: { prompt: "PS>", cmd: `irm ${BASE}/install.ps1 | iex`,
+             where: 'Press <kbd>Win</kbd> + <kbd>R</kbd>, type <b>powershell</b> and press <kbd>Enter</kbd>. Paste the command with <kbd>Ctrl</kbd> + <kbd>V</kbd> and press <kbd>Enter</kbd>.' },
+};
+
+// --- install tabs ---
+const tabs = [...document.querySelectorAll(".tab")];
+const copyBtn = document.getElementById("copy");
+function show(os) {
+  const o = OS[os];
+  tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.os === os)));
+  document.getElementById("panel").setAttribute("aria-labelledby", `tab-${os}`);
+  document.getElementById("prompt").textContent = o.prompt;
+  document.getElementById("cmd-text").textContent = o.cmd;
+  document.getElementById("where").innerHTML = o.where;  // fixed text from OS above (keyboard keys in <kbd>), no user input
+  copyBtn.disabled = !READY[os];
+  copyBtn.textContent = READY[os] ? "Copy" : "Soon";
+  const status = document.getElementById("status");
+  status.hidden = READY[os];
+  status.textContent = "The installer for this system is in progress. This command will work from the first release.";
+}
+tabs.forEach(t => {
+  if (!READY[t.dataset.os]) { const s = document.createElement("span"); s.className = "soon"; s.textContent = "soon"; t.append(s); }
+  t.addEventListener("click", () => show(t.dataset.os));
+  t.addEventListener("keydown", e => { // arrow keys switch tabs (ARIA tabs pattern)
+    const i = tabs.indexOf(t), step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (step) { const n = tabs[(i + step + tabs.length) % tabs.length]; n.focus(); show(n.dataset.os); }
+  });
+});
+copyBtn.addEventListener("click", async () => {
+  const text = document.getElementById("cmd-text").textContent;
+  try { await navigator.clipboard.writeText(text); copyBtn.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(document.getElementById("cmd-text")); copyBtn.textContent = "Ctrl+C"; }
+  setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+});
+const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
+show(/win/i.test(ua) ? "windows" : /mac/i.test(ua) ? "macos" : "linux");
+
+// --- hero demo: the conversation plays like in the real terminal (typed question, "searching" tiles, answer, source).
+// Without JavaScript or with "reduce motion" the full conversation is simply shown as it is in the HTML.
+(() => {
+  const term = document.querySelector(".term"), chat = term && term.querySelector(".chat"), ptext = document.getElementById("ptext");
+  if (!chat || !ptext || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bubbles = [...chat.querySelectorAll(".bubble")];
+  const says = bubbles.map(b => b.querySelector(".say"));
+  const finals = says.map(el => el.innerHTML);
+  const placeholder = ptext.textContent;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let visible = false, running = false;
+  chat.style.minHeight = chat.offsetHeight + "px";  // the box keeps its size while bubbles appear
+
+  function searching(el) {  // ◆ ◇ ◇ ◇ with a moving light and a live counter, like Maya's "Searching the archive"
+    const t0 = performance.now(); let n = 0;
+    const draw = () => {
+      const tiles = [0, 1, 2, 3].map(i => `<span class="${i === n % 4 ? "on" : "off"}">${i === n % 4 ? "◆" : "◇"}</span>`).join("");
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      el.innerHTML = `<span class="tiles">${tiles}</span><span class="searching">Searching the archive… ${sec} s</span>`;
+      n++;
+    };
+    draw();
+    const id = setInterval(draw, 150);
+    return () => clearInterval(id);
+  }
+  async function type(text) {
+    term.classList.add("typing"); ptext.classList.add("typed"); ptext.textContent = "";
+    for (const ch of text) { ptext.textContent += ch; await wait(35 + Math.random() * 45); }
+    await wait(450);
+    term.classList.remove("typing"); ptext.classList.remove("typed"); ptext.textContent = placeholder;
+  }
+  async function exchange(i, think) {
+    await type(finals[i]);
+    bubbles[i].classList.remove("off");
+    await wait(350);
+    const stop = searching(says[i + 1]);
+    bubbles[i + 1].classList.remove("off");
+    await wait(think);
+    stop();
+    says[i + 1].innerHTML = finals[i + 1];
+  }
+  const shell = term.querySelector(".sh-screen"), shellLine = shell.querySelector(".shell-line"), shcmd = document.getElementById("shcmd");
+  const bootScreen = shell.querySelector(".boot"), bootLines = [...shell.querySelectorAll(".boot-line")];
+  async function boot() {  // "~ $ maya", Enter, Maya's start screen, then her interface
+    shell.hidden = false; shell.classList.remove("fade"); shellLine.hidden = false; bootScreen.hidden = true; shcmd.textContent = "";
+    await wait(700);
+    for (const ch of "maya") { shcmd.textContent += ch; await wait(110 + Math.random() * 60); }
+    await wait(550);
+    shellLine.hidden = true; bootScreen.hidden = false; bootLines.forEach(l => l.classList.add("off"));
+    for (const line of bootLines) { await wait(line === bootLines[0] ? 250 : 650); line.classList.remove("off"); }
+    await wait(900);
+    shell.classList.add("fade");
+    await wait(450);
+    shell.hidden = true;
+  }
+  async function play() {
+    running = true;
+    do {
+      bubbles.forEach(b => b.classList.add("off"));
+      await boot();
+      await wait(600);
+      await exchange(0, 1300);
+      await wait(1800);
+      await exchange(2, 1500);
+      await wait(6000);
+    } while (visible);
+    running = false;
+  }
+  new IntersectionObserver(es => {
+    visible = es.some(e => e.isIntersecting);
+    if (visible && !running) play();
+  }, { threshold: .4 }).observe(term);
+})();
+
+// --- share: ready-made posts; X and LinkedIn open their editor with the text, Facebook and Instagram don't accept text
+// from websites, so the text is copied to the clipboard first (and on phones the system share sheet is used for Instagram).
+(() => {
+  const site = /^https?:/.test(location.origin) ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://<this-site>";
+  const text = "Hi! I've been using Maya for a while and I really like it, so I'm sharing it with you. It's a free, " +
+    "source-available assistant that files your documents and answers questions about them, right on your own computer. " +
+    `You can install it here: ${site}`;
+  const note = document.getElementById("share-note");
+  const copy = async () => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+  const tell = msg => { note.textContent = msg; clearTimeout(tell.t); tell.t = setTimeout(() => { note.textContent = ""; }, 6000); };
+  const open = url => window.open(url, "_blank", "noopener");
+  const enc = encodeURIComponent;
+  const nets = {
+    x: () => open(`https://x.com/intent/tweet?text=${enc(text)}`),
+    linkedin: () => open(`https://www.linkedin.com/feed/?shareActive=true&text=${enc(text)}`),
+    facebook: async () => {
+      const ok = await copy();
+      open(`https://www.facebook.com/sharer/sharer.php?u=${enc(site)}`);
+      tell(ok ? "Post text copied. Paste it into your Facebook post with Ctrl+V (⌘+V on Mac)." : "Facebook opened with the link.");
+    },
+    instagram: async () => {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ text }); return; } catch { /* closed by the user */ }
+      }
+      const ok = await copy();
+      open("https://www.instagram.com/");
+      tell(ok ? "Post text copied. Instagram posts are made in the app: paste the text there." : "Instagram posts are made in the app.");
+    },
+  };
+  document.querySelectorAll(".social").forEach(b => b.addEventListener("click", () => nets[b.dataset.net]()));
+})();
+
+// --- GitHub data: stars and forks next to the "GitHub" button and the top 10 contributors. Asked from this site's own
+// /api/github (the server asks GitHub once a day), so the visitor's browser never contacts GitHub. No data (private repo,
+// error, page opened as a file) = plain button and the contributor list built into this page from the git history.
+function compact(n) {  // 950 -> "950", 1234 -> "1.2K", 201600 -> "201.6K", 2500000 -> "2.5M"
+  if (n < 1000) return String(n);
+  const [d, unit] = n < 1e6 ? [1e3, "K"] : [1e6, "M"];
+  return (Math.floor(n / d * 10) / 10).toFixed(1).replace(/\.0$/, "") + unit;
+}
+function initials(login) {  // "KacperTymkow" -> "KT", "ala-nowak" -> "AN", "octocat" -> "OC"
+  const parts = login.match(/[A-Z][a-z0-9]*|[a-z0-9]+/g) || [login];
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : login.slice(0, 2)).toUpperCase();
+}
+function showContributors(list) {  // nick, commits and profile link; built with textContent, so a nick cannot inject HTML
+  const ol = document.querySelector("ol.people");
+  ol.replaceChildren(...list.map(p => {
+    const li = document.createElement("li"), avatar = document.createElement("span"), who = document.createElement("span"),
+          a = document.createElement("a"), count = document.createElement("span");
+    avatar.className = "avatar"; avatar.setAttribute("aria-hidden", "true"); avatar.textContent = initials(p.login);
+    who.className = "who"; a.href = "https://github.com/" + encodeURIComponent(p.login); a.textContent = p.login; who.append(a);
+    count.className = "count"; count.textContent = `${p.commits} ${p.commits === 1 ? "commit" : "commits"}`;
+    li.append(avatar, who, count);
+    return li;
+  }));
+}
+if (/^https?:/.test(location.origin)) {
+  fetch("/api/github").then(r => r.ok ? r.json() : null).then(gh => {
+    if (!gh || !Number.isInteger(gh.stars) || !Number.isInteger(gh.forks)) return;
+    document.getElementById("gh-stars").textContent = compact(gh.stars);
+    document.getElementById("gh-forks").textContent = compact(gh.forks);
+    document.getElementById("gh-stats").hidden = false;
+    if (Array.isArray(gh.contributors) && gh.contributors.length) showContributors(gh.contributors);
+  }).catch(() => { /* no data: the plain button and the built-in list stay */ });
+}
+
+// --- feedback: builds a pre-filled GitHub issue (or an e-mail); the page itself sends nothing ---
+const form = document.getElementById("feedback-form");
+const emailBtn = document.getElementById("fb-email");
+if (CONTACT_EMAIL) {
+  emailBtn.hidden = false;
+  document.getElementById("fb-note").textContent += " No GitHub account? Send it by email instead.";
+}
+function feedback() {
+  const data = new FormData(form);
+  const text = String(data.get("text") || "").trim().slice(0, 5000);
+  const error = document.getElementById("fb-error");
+  error.hidden = text.length >= 3;
+  if (error.hidden === false) { document.getElementById("fb-text").focus(); return null; }
+  const kind = String(data.get("kind")), rating = data.get("rating"), name = String(data.get("name") || "").trim();
+  const first = text.split("\n")[0].slice(0, 60);
+  const lines = [`**Type:** ${kind}`];
+  if (rating) lines.push(`**Rating:** ${"★".repeat(+rating)}${"☆".repeat(5 - rating)} (${rating}/5)`);
+  if (name) lines.push(`**From:** ${name}`);
+  lines.push("", text, "", "_Sent from the Maya website._");
+  return { title: `[${kind}] ${first}`, body: lines.join("\n"), kind };
+}
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = feedback(); if (!f) return;
+  const labels = { Review: "feedback", Idea: "enhancement", Problem: "bug" };
+  const url = `${REPO}/issues/new?title=${encodeURIComponent(f.title)}&body=${encodeURIComponent(f.body)}&labels=${labels[f.kind]}`;
+  window.open(url, "_blank", "noopener");
+});
+emailBtn.addEventListener("click", () => {
+  const f = feedback(); if (!f) return;
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Maya: " + f.title)}&body=${encodeURIComponent(f.body)}`;
+});
+</script>
+</body>
+</html>

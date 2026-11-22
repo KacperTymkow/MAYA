@@ -1,0 +1,9 @@
+UMOWA ZLECENIA nr 12/2026
+
+zawarta w dniu 12 marca 2026 r. w Warszawie między:
+Zleceniodawca: ACME sp. z o.o., ul. Prosta 10, 00-001 Warszawa, NIP 5250000000
+a Kacprem Testowym (dalej: Zleceniobiorca).
+
+§1. Przedmiotem umowy jest przygotowanie analiz danych dla Zleceniodawcy.
+§2. Wynagrodzenie wynosi 5 000 zł brutto miesięcznie, płatne do 10. dnia następnego miesiąca.
+§3. Umowa obowiązuje do 31.12.2026. Każda ze stron może ją wypowiedzieć z 14-dniowym wypowiedzeniem.

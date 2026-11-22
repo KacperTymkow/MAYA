@@ -1,0 +1,184 @@
+# Mapa typów dokumentów Mayi: JEDNO miejsce, które mówi, jakie typy i podtypy istnieją, gdzie trafiają w archiwum
+# i jak się nazywają. Własna wersja: ~/.config/maya/typy-dokumentow.yaml (zastępuje ten plik w całości).
+# Format i zasady: docs/03-formaty-danych.md ("Mapa typów"), plan: BACKLOG.md M-079.
+#
+# Z tej mapy wynikają: etykiety i podtypy, reguły rozpoznawania (słowa kluczowe), definicje typów w prompcie modelu, katalogi,
+# nazwy plików, nazwy w interfejsie, dziedziny i tagi podtypów, katalogi startowe archiwum. Nowy typ = wpis tutaj + opis katalogu
+# w maya/data/ZASADY.md (test pilnuje). W kodzie zostaje tylko reguła "mój rachunek" (kierunek pieniędzy z profilu /ja).
+#
+# Pola typu (klucz = etykieta zwracana przez klasyfikator, małe litery i `_`):
+#   nazwa            nazwa z wielkiej litery do tytułów kart (wymagana)
+#   nazwa_ui         nazwa w interfejsie (listy wyboru); brak = typ nie jest pokazywany do wyboru ręcznego
+#   plik             człon `typ` w nazwie pliku RRRR-MM-DD_kontrahent_typ.ext (z `katalog`: typ trafia do archiwum)
+#   katalog          szablon katalogu względem korzenia archiwum; brak = typ nie ma miejsca w archiwum (zawsze przegląd)
+#                    miejsca w szablonie: {rok} (rok okresu albo dokumentu), {kwartal}, {kontrahent} (slug), {podtyp}
+#   dziedziny        tagi nadawane każdemu dokumentowi tego typu (muszą być w słowniku tagów)
+#   podtypy          lista podtypów (kolejność = kolejność wyboru ręcznego); każdy może mieć `tag` i własny `katalog`
+#   podtyp_domyslny  podtyp użyty w {podtyp}, gdy dokument nie ma podtypu albo ma nieznany (musi być na liście podtypów)
+#   opis_dla_modelu  jedna linia: definicja typu w prompcie klasyfikacji (wymagana; cała lista ma limit 700 znaków, test pilnuje)
+#   regula           wyrażenie regularne na tekście po fold() (małe litery, BEZ polskich znaków); dokładnie jeden pasujący typ
+#                    = wynik z pewnością 1,0 bez modelu. Brak reguły = typ rozpoznaje model albo człowiek. Podtyp też może mieć `regula`.
+#   w_zdaniu         nazwa w zdaniu odpowiedzi (mianownik, małą literą), np. "umowa na telefon"; brak = `nazwa`; może mieć też podtyp
+#   rodzaj           rodzaj gramatyczny nazwy w zdaniu: ż (domyślny; Twoja umowa), m (Twój kredyt), n (Twoje zestawienie)
+#   wygrywa_z        etykiety, z którymi ten typ wygrywa, gdy pasują reguły obu (np. aneks wygrywa z umową, której dotyczy)
+# Reguły pisz wąsko: zbyt ogólne słowo daje fałszywe przyjęcia z pewnością 1,0 (przykład: "certyfikat", D-36).
+wersja: 1
+
+typy:
+  umowa_zlecenia:
+    nazwa: Umowa zlecenia
+    nazwa_ui: umowa zlecenia
+    plik: umowa
+    katalog: 01_Dochody/{rok}/zlecenia/{kontrahent}
+    dziedziny: [praca, dochody]
+    opis_dla_modelu: umowa zlecenia lub o dzieło
+    regula: 'umow\w* zlecenia|umow\w* o dzielo|zleceniodaw\w*'
+
+  aneks_umowy:
+    nazwa: Aneks do umowy
+    rodzaj: m
+    nazwa_ui: aneks do umowy
+    plik: aneks
+    katalog: 01_Dochody/{rok}/zlecenia/{kontrahent}
+    dziedziny: [praca, dochody]
+    opis_dla_modelu: zmiana istniejącej umowy
+    regula: '\baneks\w*'
+    wygrywa_z: [umowa_najmu, umowa_zlecenia]
+
+  umowa_najmu:
+    nazwa: Umowa najmu
+    nazwa_ui: umowa najmu
+    plik: najem
+    katalog: 04_Mieszkanie/najem
+    dziedziny: [mieszkanie, najem]
+    opis_dla_modelu: najem mieszkania
+    regula: 'umow\w* najmu|wynajmuj\w*.*najemc\w*'
+
+  pit:
+    nazwa: PIT
+    rodzaj: m
+    w_zdaniu: PIT
+    nazwa_ui: PIT
+    plik: pit
+    katalog: 02_Podatki/{podtyp}/{rok}
+    dziedziny: [podatki]
+    opis_dla_modelu: zeznanie lub informacja podatkowa
+    wygrywa_z: [zestawienie_brokera]   # PIT-8C od domu maklerskiego to PIT, nie zestawienie (pokaz M-091)
+    podtypy:
+      PIT-37: {tag: pit-37, regula: '\bpit[- ]?37\b'}
+      PIT-11: {tag: pit-11, regula: '\bpit[- ]?11\b'}
+      PIT-38: {tag: pit-38, regula: '\bpit[- ]?38\b'}
+      PIT-8C: {tag: pit-8c, regula: '\bpit[- ]?8c\b'}
+    podtyp_domyslny: PIT-37
+
+  polisa:
+    nazwa: Polisa
+    nazwa_ui: polisa
+    plik: polisa
+    katalog: 05_Ubezpieczenia/{podtyp}
+    dziedziny: [ubezpieczenia]
+    opis_dla_modelu: ubezpieczenie (auto, mieszkanie, zdrowie)
+    podtypy:
+      auto: {tag: auto, regula: 'polis\w*.*\b(oc|ac|nnw|auto\w*|pojazd\w*)\b|\b(oc/ac|oc ac)\b', w_zdaniu: polisa na auto}
+      mieszkanie: {tag: mieszkanie, regula: 'polis\w*.*(mieszkani\w*|nieruchomo\w*)', w_zdaniu: polisa mieszkaniowa}
+      zdrowie: {tag: zdrowie, regula: 'polis\w*.*(zdrow\w*|medycz\w*|zycie)', w_zdaniu: polisa zdrowotna}
+      inne: {}
+    podtyp_domyslny: inne
+
+  zestawienie_brokera:
+    nazwa: Zestawienie brokera
+    rodzaj: n
+    nazwa_ui: zestawienie brokera
+    plik: zestawienie
+    katalog: 03_Broker/zestawienia/{rok}-Q{kwartal}
+    dziedziny: [finanse, inwestycje]
+    opis_dla_modelu: wyciąg z rachunku maklerskiego
+    regula: 'zestawienie.*(rachunk\w* maklerski\w*|portfel\w*|transakcj\w*)|dom maklerski'
+
+  rachunek:
+    nazwa: Rachunek
+    rodzaj: m
+    nazwa_ui: rachunek (media, czynsz, grunt)
+    plik: rachunek
+    katalog: 04_Mieszkanie/media/{podtyp}
+    dziedziny: [mieszkanie, media]
+    opis_dla_modelu: faktura za prąd, wodę, czynsz, grunt
+    podtypy:
+      prad: {tag: prad, regula: 'energi\w* elektryczn\w*|\bkwh\b|sprzedawca energii', w_zdaniu: rachunek za prąd}
+      woda: {tag: woda, regula: 'wodoci\w*|zuzyci\w* wody|\bm3\b', w_zdaniu: rachunek za wodę}
+      czynsz: {tag: czynsz, katalog: "04_Mieszkanie/{podtyp}", regula: 'oplat\w* czynszow\w*|naliczen\w* czynszu|czynsz\s+(za|do zaplaty)|wspolnota mieszkaniowa|spoldzielnia mieszkaniowa', w_zdaniu: rachunek za czynsz}
+      grunt: {tag: grunt, katalog: "04_Mieszkanie/{podtyp}", regula: 'podatek od nieruchomosci|uzytkowani\w* wieczyst\w*|oplat\w* za grunt|dzierzaw\w* grunt\w*|podatek rolny|podatek lesny', w_zdaniu: opłata za grunt, rodzaj: ż}
+      inne: {}
+    podtyp_domyslny: inne
+
+  rachunek_dochod:
+    nazwa: Rachunek wystawiony
+    rodzaj: m
+    w_zdaniu: wystawiony rachunek
+    nazwa_ui: rachunek wystawiony przeze mnie (dochód)
+    plik: rachunek
+    katalog: 01_Dochody/{rok}/zlecenia/{kontrahent}
+    dziedziny: [praca, dochody]
+    opis_dla_modelu: rachunek wystawiony przeze mnie za usługi
+
+  zakup:
+    nazwa: Zakup
+    w_zdaniu: gwarancja
+    nazwa_ui: zakup (paragon, faktura, gwarancja)
+    plik: zakup
+    katalog: 08_Zakupy/{rok}
+    dziedziny: [zakupy]
+    opis_dla_modelu: paragon, faktura zakupu, gwarancja
+    regula: '\bparagon\b|dowod zakupu|potwierdzenie zakupu|karta gwarancyjna|okres gwarancji|gwarancja producenta'
+
+  kredyt:
+    nazwa: Kredyt
+    rodzaj: m
+    nazwa_ui: kredyt
+    plik: kredyt
+    katalog: 06_Kredyty
+    dziedziny: [finanse, kredyty]
+    opis_dla_modelu: umowa lub harmonogram kredytu
+    regula: 'harmonogram\w* splat|umow\w* kredyt\w*'
+
+  dokument_osobisty:
+    nazwa: Dokument osobisty
+    rodzaj: m
+    nazwa_ui: dokument osobisty (certyfikat, dyplom, zaświadczenie)
+    plik: dokument
+    katalog: 09_Dokumenty_osobiste/{podtyp}
+    dziedziny: [osobiste]
+    opis_dla_modelu: certyfikat, dyplom, zaświadczenie
+    podtypy:
+      szczepienie: {tag: szczepienie, regula: 'certyfikat\w* szczepien\w*|zaswiadczenie o szczepieniu|karta szczepien'}
+      dyplom: {tag: dyplom, regula: '\bdyplom\w*|swiadectwo ukonczenia'}
+      certyfikat: {tag: certyfikat}
+      zaswiadczenie: {tag: zaswiadczenie}
+      inne: {}
+    podtyp_domyslny: inne
+
+  umowa_abonament:
+    nazwa: Umowa abonamentowa
+    nazwa_ui: umowa abonamentowa (telefon, internet, TV)
+    plik: abonament
+    katalog: 10_Abonamenty/{podtyp}
+    dziedziny: [abonamenty]
+    opis_dla_modelu: abonament telefon, internet, TV
+    regula: 'umow\w* (?:o swiadczenie uslug telekomunikacyjnych|abonamentow\w*|o swiadczenie uslug (?:internet\w*|telewizj\w*|telefonii\w*))'
+    podtypy:
+      telefon: {tag: telefon, regula: 'umow\w* (?:o swiadczenie uslug telekomunikacyjnych|abonamentow\w*|o swiadczenie uslug (?:internet\w*|telewizj\w*|telefonii\w*))[\s\S]{0,3000}?(?:karta sim|telefon\w* komorkow\w*|abonament\w* komorkow\w*|numer\w* telefonu)', w_zdaniu: umowa na telefon}
+      internet: {tag: internet, regula: 'umow\w* (?:o swiadczenie uslug telekomunikacyjnych|abonamentow\w*|o swiadczenie uslug (?:internet\w*|telewizj\w*|telefonii\w*))[\s\S]{0,3000}?(?:dostep\w* do internetu|internet\w* swiatlowodow\w*|swiatlowod\w*|predkosc\w* (?:pobierania|lacza))', w_zdaniu: umowa na internet}
+      tv: {tag: tv, regula: 'umow\w* (?:o swiadczenie uslug telekomunikacyjnych|abonamentow\w*|o swiadczenie uslug (?:internet\w*|telewizj\w*|telefonii\w*))[\s\S]{0,3000}?(?:telewizj\w*|pakiet\w* kanalow|dekoder\w*)', w_zdaniu: umowa na telewizję}
+      inne: {}
+    podtyp_domyslny: inne
+
+  korespondencja:
+    nazwa: Korespondencja
+    dziedziny: [korespondencja]
+    opis_dla_modelu: zwykły mail lub pismo
+
+  nieznane:
+    nazwa: Dokument
+    rodzaj: m
+    dziedziny: []
+    opis_dla_modelu: gdy nic wyraźnie nie pasuje; nie zgaduj

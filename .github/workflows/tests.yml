@@ -1,0 +1,54 @@
+# Testy przed scaleniem: każdy PR i każdy push na main przechodzi te same kontrole, co bramka lokalna (D-37).
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]  # najniższa obsługiwana (requires-python) i ta, na której Maya jest rozwijana
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv run --frozen pytest -q
+
+  pytest-windows:
+    name: pytest (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false  # te same bajty co w repo
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        with:
+          python-version: "3.14"
+      - run: uv run --frozen pytest -q
+
+  gate:
+    name: quality gate (dependencies, security, docs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        with:
+          python-version: "3.14"
+      # Testy robi osobne zadanie (macierz wersji Pythona); tu zależności, skan sekretów, audyt podatności.
+      - run: uv run --frozen python scripts/check.py --audit --no-tests

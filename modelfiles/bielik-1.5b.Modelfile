@@ -1,0 +1,11 @@
+# Oficjalny Modelfile SpeakLeash z Ollamy ma szablon w stylu Llama-3, a Bielik v3 używa ChatML
+# (potwierdzone na karcie HF i w chat_template z GGUF). Ten plik naprawia szablon.
+# Budowa: ollama create maya-bielik-1.5b -f modelfiles/bielik-1.5b.Modelfile
+FROM SpeakLeash/bielik-1.5b-v3.0-instruct:Q8_0
+
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+PARAMETER stop <|im_end|>
+PARAMETER temperature 0.1

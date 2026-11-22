@@ -1,0 +1,54 @@
+# Instalator dla Linuksa (web/install.sh) uruchamiany naprawdę na czystym runnerze: instaluje uv, Ollamę, buduje model
+# i polecenie `maya`, potem drugi raz (aktualizacja). Źródłem Mayi jest kod z tego PR-a, nie `main`.
+name: Installer (Linux)
+
+on:
+  pull_request:
+    paths: &paths
+      - "web/install.sh"
+      - "maya/**"
+      - "skille/**"
+      - "modelfiles/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/installer-linux.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: install.sh on ubuntu-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pack the source exactly as GitHub's archive would (tracked files, one top folder)
+        run: git archive --prefix=MAYA-main/ HEAD -o "$RUNNER_TEMP/maya.tar.gz"
+      - name: Run the installer the way the website tells users to (piped into sh)
+        env:
+          MAYA_SOURCE_URL: file://${{ runner.temp }}/maya.tar.gz
+        run: cat web/install.sh | sh
+      - name: Check the result
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          maya --help
+          ollama list | grep -q '^maya-bielik-1.5b'
+          out="$(ollama run maya-bielik-1.5b 'Odpowiedz jednym słowem: jaka jest stolica Polski?')"
+          echo "model answered: $out"
+          test -n "$out"
+      - name: Run the installer again (update path must succeed and change nothing else)
+        env:
+          MAYA_SOURCE_URL: file://${{ runner.temp }}/maya.tar.gz
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cat web/install.sh | sh
+          maya --help

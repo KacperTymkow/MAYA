@@ -1,0 +1,35 @@
+# Słownik tagów Mayi: ZAMKNIĘTA lista tagów, z której powstają pola `tags` w kartach (OKF v0.2).
+# Maya wczytuje ten plik przy każdym tagowaniu. Własna wersja: ~/.config/maya/slownik-tagow.yaml
+# (zastępuje ten plik w całości). Zasady i procedura: skille/tagowanie.md.
+#
+# Tag nigdy nie jest wymyślany przez model: powstaje z typu dokumentu i podtypu (mapa typów), roku i reguł treści
+# z poniższych sekcji. Nowy tag z treści = dopisanie go tutaj; nowa dziedzina lub tag podtypu = wpis w mapie typów.
+wersja: 1
+
+# Dziedziny typów i tagi podtypów są w mapie typów: skille/typy-dokumentow.yaml (pola `dziedziny` i `tag` podtypu).
+# Sekcje `dziedziny` i `podtypy` w tym pliku są błędem (żeby nie powstały dwa rozjechane źródła).
+
+# Tagi specjalne: dla kart, które nie są dokumentami (kontrahenci, zasady archiwum).
+specjalne: [kontrahent, zasady]
+
+# Rok: tag z roku dokumentu albo okresu, którego dotyczy (rok podatkowy, kwartał brokera).
+rok: true
+
+# Tagi z treści: nadawane, gdy wzorzec (regex na tekście po fold(): małe litery, bez polskich znaków)
+# pasuje do dokumentu, albo gdy pole karty jest ustawione.
+z_tresci:
+  do-zaplaty:
+    opis: Dokument wymaga zapłaty (jest kwota do zapłaty albo termin płatności).
+    wzorzec: "do zaplaty|termin platnosci|termin zaplaty"
+    typy: [rachunek, kredyt, polisa, zakup]   # nie dla rachunku wystawionego przeze mnie (to należność dla mnie)
+  zwrot:
+    opis: Z dokumentu wynika zwrot środków (np. nadpłata w PIT).
+    wzorzec: "nadplata.{0,40}zwrot|do zwrotu"
+    typy: [pit]
+  gwarancja:
+    opis: Dokument potwierdza zakup objęty gwarancją (jest wzmianka o gwarancji).
+    wzorzec: "gwarancj"
+    typy: [zakup]
+  wygasa:
+    opis: Dokument ma datę końca obowiązywania (pole obowiazuje_do w karcie).
+    pole: obowiazuje_do

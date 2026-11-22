@@ -1,0 +1,56 @@
+# Instalator dla Windowsa (web/install.ps1) uruchamiany naprawdę na czystym runnerze: najpierw w Windows PowerShell 5.1
+# (domyślny u użytkownika), potem jako aktualizacja w PowerShell 7. Źródłem Mayi jest kod z tego PR-a, nie `main`.
+name: Installer (Windows)
+
+on:
+  pull_request:
+    paths: &paths
+      - "web/install.ps1"
+      - "maya/**"
+      - "skille/**"
+      - "modelfiles/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/installer-windows.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: install.ps1 on windows-latest
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env:
+      MAYA_SOURCE_URL: ${{ github.workspace }}/../maya.zip
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pack the source exactly as GitHub's archive would (LF line endings, as in the repository)
+        shell: pwsh
+        run: git -c core.autocrlf=false archive --format=zip --prefix=MAYA-main/ HEAD -o $env:MAYA_SOURCE_URL
+      - name: Install in Windows PowerShell 5.1 the way the website tells users to (piped into iex)
+        shell: powershell
+        run: |
+          Get-Content -Raw web/install.ps1 | iex
+          maya --help
+          if ($LASTEXITCODE -ne 0) { throw "maya --help failed" }
+          if ([Environment]::GetEnvironmentVariable("Path", "User") -notlike "*\.local\bin*") { throw "a new terminal would not find maya" }
+          if (-not (ollama list | Select-String "^maya-bielik-1.5b")) { throw "model is missing" }
+          $body = @{ model = "maya-bielik-1.5b"; prompt = "Jaka jest stolica Polski?"; stream = $false } | ConvertTo-Json
+          $answer = (Invoke-RestMethod "http://127.0.0.1:11434/api/generate" -Method Post -Body $body -ContentType "application/json" -TimeoutSec 600).response
+          Write-Host "model answered: $answer"
+          if (-not $answer) { throw "the model did not answer" }
+      - name: Run the installer again in PowerShell 7 (update path)
+        shell: pwsh
+        run: |
+          Get-Content -Raw web/install.ps1 | iex
+          maya --help
+          if ($LASTEXITCODE -ne 0) { throw "maya --help failed" }

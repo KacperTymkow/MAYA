@@ -1,0 +1,15 @@
+.env
+__pycache__/
+.venv/
+.pytest_cache/
+dev-archiwum/
+dev-index.sqlite*
+history
+
+# Prywatne notatki i narzędzia maintainera: zostają na jego dysku, nie trafiają do repozytorium (D-64).
+CLAUDE.md
+BACKLOG.md
+.claude
+docs/DZIENNIK.md
+docs/06-decyzje.md
+docs/00-start-tutaj.md

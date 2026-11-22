@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bramka jakości przed commitem (zależności, bezpieczeństwo, dokumentacja, testy). Obejście: tylko świadomie, `git commit --no-verify`.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec uv run python scripts/check.py

@@ -19,6 +19,35 @@ wpis w `CHANGELOG.md`.
 4. Maintainer: backlog (następne wolne ID: `uv run python scripts/backlog.py`), wpis w dzienniku, "Gdzie skończyłem",
    nowe decyzje w dzienniku decyzji.
 
+## Używanie na własnych dokumentach i poprawki (dwie Mayi)
+
+Kod jest jeden (to repo), a prywatne są tylko dane. Na jednym komputerze żyją obok siebie dwie Mayi, które nie dzielą
+konfiguracji, archiwum ani indeksu:
+
+| | Osobista Maya | Maya deweloperska |
+|---|---|---|
+| Uruchamianie | `maya` | `scripts/dev.sh` |
+| Kod | `main` z GitHuba (instalacja nie `--editable`) | bieżąca gałąź w repo |
+| Konfiguracja, profil `/me`, `/path` | `~/.config/maya/` | `.dev/config/maya/` |
+| Archiwum | prawdziwe (wskazane przez `/path`) | `dev-archiwum/` (zmyślone dokumenty) |
+| Indeks | `~/.local/share/maya/index.sqlite` | `dev-index.sqlite` |
+| Aktualizacja | `scripts/aktualizuj.sh` po scaleniu PR | od razu (to kod roboczy) |
+
+Nie uruchamiaj `uv run maya` w repo bez `scripts/dev.sh`: konfiguracja użytkownika ma pierwszeństwo przed `.env` repo,
+więc taka Maya pracowałaby na prawdziwym archiwum.
+
+Droga od problemu do poprawki:
+
+1. **Używasz** osobistej Mayi na swoich dokumentach. Coś nie działa.
+2. **Zgłaszasz** w prywatnych notatkach (poza repo): o co pytałeś albo co wgrywałeś, co Maya zrobiła, czego oczekiwałeś,
+   którego dokumentu to dotyczy.
+3. **Odtwarzasz** przypadek na zmyślonym dokumencie o tej samej budowie (w `dev-archiwum/` i w teście). Prawdziwy dokument
+   można przeczytać lokalnie, żeby zrozumieć błąd, ale do repo trafia wyłącznie zmyślona kopia: inne nazwy, adresy,
+   kwoty, numery, e-maile w domenach `.example`. Bramka (M-113) odrzuci PESEL i konta z poprawną sumą, obce e-maile i
+   wartości z lokalnej listy `.dane-prywatne.txt`.
+4. **Naprawiasz** na gałęzi, sprawdzasz przez `scripts/dev.sh` i testy, bramka, pull request, scalenie na GitHubie.
+5. **Aktualizujesz** osobistą Mayę (`scripts/aktualizuj.sh`) i sprawdzasz zgłoszony przypadek na prawdziwym dokumencie.
+
 ## Konwencje
 
 - Na GitHubie każdy pull request przechodzi te same kontrole (`.github/workflows/`): `tests.yml` (pytest na Pythonie 3.12 i

@@ -15,7 +15,7 @@ ollama serve &                                 # Ollama jest w /usr/local/sbin/o
 ollama pull SpeakLeash/bielik-1.5b-v3.0-instruct:Q8_0
 ollama create maya-bielik-1.5b -f modelfiles/bielik-1.5b.Modelfile
 uv run pytest && uv run pytest -m integration
-uv tool install --editable .                   # polecenie `maya` z każdego katalogu
+uv tool install --editable .                   # polecenie `maya` z każdego katalogu (na własnych dokumentach: docs/07, dwie Mayi)
 ```
 
 Archiwum deweloperskie (lokalne, w `.gitignore`):

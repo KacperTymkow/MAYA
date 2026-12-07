@@ -34,8 +34,8 @@ Everything runs on your own computer: the archive, the search index and the lang
 </picture>
 
 > [!NOTE]
-> **Early development.** Maya works end to end and is tested on made-up documents. The one-command installer for Linux is
-> written and will work once this repository is public; macOS and Windows are in progress. Today Maya speaks Polish and is tuned for Polish documents; an English interface is on the roadmap.
+> **Early development.** Maya works end to end and is tested on made-up documents. It installs with one command on Linux
+> and Windows; macOS is in progress. Today Maya speaks Polish and is tuned for Polish documents; an English interface is on the roadmap.
 
 ## Why Maya
 
@@ -173,16 +173,23 @@ an unavailable archive and poisoned documents.
 
 ## Getting started
 
-**Linux** (one command; installs uv and Ollama if missing, builds the local model, adds the `maya` command; run it again
-to update). It needs `curl`, `tar` and, for Ollama's own installer, `zstd`; about 6 GB of free disk space.
+One command installs uv and Ollama if they are missing, builds the local model (about 2 GB, downloaded once) and adds
+the `maya` command. Run the same command again to update. On first start Maya asks where to create your archive and
+what your name is in documents; everything stays on your computer.
+
+**Linux** (needs `curl`, `tar` and, for Ollama's own installer, `zstd`; about 6 GB of free disk space):
 
 ```bash
-curl -fsSL https://<your-maya-site>/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/KacperTymkow/MAYA/main/web/install.sh | sh
 ```
 
-> [!IMPORTANT]
-> The installers download Maya from this repository, so they work only once it is public. The Windows installer
-> (`install.ps1`) and the macOS one are in progress. Until then, install from source as below (tested on Fedora).
+**Windows** (PowerShell: press <kbd>Win</kbd> + <kbd>R</kbd>, type `powershell`, press <kbd>Enter</kbd>):
+
+```powershell
+irm https://raw.githubusercontent.com/KacperTymkow/MAYA/main/web/install.ps1 | iex
+```
+
+macOS is not supported by the installer yet. To work on Maya itself, install from source as below (tested on Fedora).
 
 You need [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) and about 2 GB of free memory.
 

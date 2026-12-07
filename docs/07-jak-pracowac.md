@@ -11,13 +11,42 @@ wpis w `CHANGELOG.md`.
 **Na końcu**, zanim zamkniesz laptop albo otworzysz pull request:
 
 1. `uv run python scripts/check.py --audit` przechodzi (bramka D-37: zależności i podatności, testy, docstringi,
-   referencja, bezpieczeństwo, wpis o zmianie; hak `.githooks/pre-commit` wymusza ją przy commicie).
+   referencja, bezpieczeństwo, dane osobowe, wpis o zmianie; hak `.githooks/pre-commit` wymusza ją przy commicie).
 2. Kod się zmienił? `uv run python scripts/gen_docs.py` (odświeża referencję).
 3. Zmiana widoczna dla użytkownika? Wpis po angielsku w [CHANGELOG.md](../CHANGELOG.md) (Added, Changed, Fixed, Security,
    Removed); zmiana planów: [ROADMAP.md](../ROADMAP.md). Potem `uv run python scripts/site.py --apply` (strona w `web/`;
    test pilnuje, że roadmapa i changelog na stronie zgadzają się z plikami).
 4. Maintainer: backlog (następne wolne ID: `uv run python scripts/backlog.py`), wpis w dzienniku, "Gdzie skończyłem",
    nowe decyzje w dzienniku decyzji.
+
+## Używanie na własnych dokumentach i poprawki (dwie Mayi)
+
+Kod jest jeden (to repo), a prywatne są tylko dane. Na jednym komputerze żyją obok siebie dwie Mayi, które nie dzielą
+konfiguracji, archiwum ani indeksu:
+
+| | Osobista Maya | Maya deweloperska |
+|---|---|---|
+| Uruchamianie | `maya` | `scripts/dev.sh` |
+| Kod | `main` z GitHuba (instalacja nie `--editable`) | bieżąca gałąź w repo |
+| Konfiguracja, profil `/me`, `/path` | `~/.config/maya/` | `.dev/config/maya/` |
+| Archiwum | prawdziwe (wskazane przez `/path`) | `dev-archiwum/` (zmyślone dokumenty) |
+| Indeks | `~/.local/share/maya/index.sqlite` | `dev-index.sqlite` |
+| Aktualizacja | `scripts/aktualizuj.sh` po scaleniu PR | od razu (to kod roboczy) |
+
+Nie uruchamiaj `uv run maya` w repo bez `scripts/dev.sh`: konfiguracja użytkownika ma pierwszeństwo przed `.env` repo,
+więc taka Maya pracowałaby na prawdziwym archiwum.
+
+Droga od problemu do poprawki:
+
+1. **Używasz** osobistej Mayi na swoich dokumentach. Coś nie działa.
+2. **Zgłaszasz** w prywatnych notatkach (poza repo): o co pytałeś albo co wgrywałeś, co Maya zrobiła, czego oczekiwałeś,
+   którego dokumentu to dotyczy.
+3. **Odtwarzasz** przypadek na zmyślonym dokumencie o tej samej budowie (w `dev-archiwum/` i w teście). Prawdziwy dokument
+   można przeczytać lokalnie, żeby zrozumieć błąd, ale do repo trafia wyłącznie zmyślona kopia: inne nazwy, adresy,
+   kwoty, numery, e-maile w domenach `.example`. Bramka (M-113) odrzuci PESEL i konta z poprawną sumą, obce e-maile i
+   wartości z lokalnej listy `.dane-prywatne.txt`.
+4. **Naprawiasz** na gałęzi, sprawdzasz przez `scripts/dev.sh` i testy, bramka, pull request, scalenie na GitHubie.
+5. **Aktualizujesz** osobistą Mayę (`scripts/aktualizuj.sh`) i sprawdzasz zgłoszony przypadek na prawdziwym dokumencie.
 
 ## Konwencje
 

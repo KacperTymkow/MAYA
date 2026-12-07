@@ -11,6 +11,9 @@ Maya has no numbered release yet; until the first one, entries are grouped by da
 - First start guides a new user: Maya offers to create the archive in the Documents folder (or another folder of your choice), sets up its folders, and then asks for your name as it appears in documents, so it knows which party of a contract or bill is you. It says plainly that everything stays on your computer.
 - A test guards the privacy promise: only the language-model client may use the network, and the default model runs on your own computer.
 
+### Security
+- The quality gate (`scripts/check.py`, also run on every pull request) rejects personal data in the repository: a PESEL or a bank account number with a valid checksum and any e-mail address outside the reserved example domains. Made-up test values are listed explicitly. A maintainer can add a local, untracked list of real values (address, counterparties, document numbers) that must never appear in the code.
+
 ## 2026-11-22
 
 ### Added

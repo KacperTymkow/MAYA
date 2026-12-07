@@ -12,7 +12,9 @@ maya [--root ŚCIEŻKA] [--db PLIK] [--no-model]
 Pełny ekran w terminalu (TUI, Textual; D-45, D-49, D-52). Polecenie działa z każdego katalogu po jednorazowej instalacji
 `uv tool install --editable .` (w katalogu repo; trafia do `~/.local/bin/maya`). Instalacja jest edytowalna: zmiany w kodzie
 działają od razu. **Po zmianie zależności w `pyproject.toml` powtórz to samo polecenie.** W repo zawsze działa też
-`uv run maya`. Usunięcie: `uv tool uninstall maya`. Klasyczny widok linia po linii został usunięty (D-52).
+`uv run maya`. Usunięcie: `uv tool uninstall maya`. Kto używa Mayi na własnych dokumentach i jednocześnie ją rozwija,
+instaluje osobistą Mayę z `main` (`scripts/aktualizuj.sh`, bez `--editable`), a kod roboczy uruchamia przez
+`scripts/dev.sh`: zob. [07-jak-pracowac.md](07-jak-pracowac.md#używanie-na-własnych-dokumentach-i-poprawki-dwie-mayi). Klasyczny widok linia po linii został usunięty (D-52).
 
 | Opcja | Znaczenie |
 |---|---|

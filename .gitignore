@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 dev-archiwum/
 dev-index.sqlite*
+.dev/
 history
 
 # Prywatne notatki i narzędzia maintainera: zostają na jego dysku, nie trafiają do repozytorium (D-64).
@@ -13,3 +14,4 @@ BACKLOG.md
 docs/DZIENNIK.md
 docs/06-decyzje.md
 docs/00-start-tutaj.md
+.dane-prywatne.txt

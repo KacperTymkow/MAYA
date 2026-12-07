@@ -224,7 +224,7 @@ Contributions of any size are welcome: code, new document types, translations, d
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and run the quality gate before opening a pull request:
 
 ```bash
-uv run python scripts/check.py --audit   # dependencies, tests, docstrings, security, documentation
+uv run python scripts/check.py --audit   # dependencies, tests, docstrings, security, personal data, documentation
 ```
 
 Never include real personal documents, passwords or keys; use made-up test data. Security issues: please report them

@@ -111,3 +111,55 @@ def test_declared_dependencies_normalizes_names_and_groups(check, tmp_path):
         '[project]\nname = "x"\ndependencies = ["PyPDF[crypto]>=6", "python_dotenv>=1"]\n'
         '[dependency-groups]\ndev = ["pytest>=8"]\n', encoding="utf-8")
     assert check.declared_dependencies(tmp_path) == {"pypdf", "python-dotenv", "pytest"}
+
+
+def with_pesel_checksum(first_ten: str) -> str:
+    """PESEL z dopisaną poprawną cyfrą kontrolną (składany w teście, żeby w pliku nie leżał gotowy numer)."""
+    total = sum(int(d) * w for d, w in zip(first_ten, (1, 3, 7, 9, 1, 3, 7, 9, 1, 3)))
+    return first_ten + str((10 - total % 10) % 10)
+
+
+def test_pesel_needs_checksum_and_real_birth_date(check):
+    """M-113: PESEL to 11 cyfr z poprawną cyfrą kontrolną i istniejącą datą (stulecie zakodowane w miesiącu)."""
+    assert check.pesel_valid("44051401359")                          # 1944-05-14
+    assert check.pesel_valid(with_pesel_checksum("0221030123"))      # 2002-01-03 (miesiąc 21)
+    assert check.pesel_valid(with_pesel_checksum("9992310123"))      # 1899-12-31 (miesiąc 92)
+    assert not check.pesel_valid("44051401358")                      # zła cyfra kontrolna
+    assert not check.pesel_valid(with_pesel_checksum("4413140123"))  # miesiąc 13 nie istnieje
+    assert not check.pesel_valid(with_pesel_checksum("4402300123"))  # 30 lutego
+
+
+def test_personal_data_is_found_and_masked(check):
+    """PESEL, konto z kodem kraju i bez, e-mail z prawdziwej domeny: wykryte, a w opisie bez pełnej wartości."""
+    pesel = with_pesel_checksum("8507120345")
+    text = (f"PESEL: {pesel}, konto PL61 1090 1014 0000 0712 1981 2874, drugie 61109010140000071219812874, "
+            "pisz na jan.kowalski" + "@firma.pl")  # adres składany, żeby sam test przeszedł bramkę
+    found = check.find_personal_data(text, allowed=frozenset())
+    assert sum(f.startswith("PESEL") for f in found) == 1
+    assert sum(f.startswith("numer konta") for f in found) == 1      # ten sam numer w dwóch zapisach liczy się raz
+    assert any("@firma.pl" in f for f in found)
+    assert not any(pesel in f or "0712" in f or "jan.kowalski" in f for f in found)
+
+
+def test_fake_and_invalid_values_pass(check):
+    """Zmyślone dane przechodzą: wartości z PII_FAKE_VALUES, błędne sumy, domeny przykładowe, skróty sha256."""
+    text = ("PESEL: 44051401359 i 44051401358, konto PL61 1090 1014 0000 0712 1981 2874 i PL00 0000 0000 0000 0000 0000 0000, "
+            "jan@example.com, obcy@zlosliwa.example, 1+x@users.noreply.github.com, git@github.com, "
+            "sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1, tel. 12345678901x")
+    assert check.find_personal_data(text) == []
+
+
+def test_personal_data_check_scans_tracked_files_and_private_list(check, tmp_path):
+    """Skan plików repo: PESEL w teście i wartość z lokalnej `.dane-prywatne.txt` (bez wielkości liter) dają problem."""
+    (tmp_path / "test_x.py").write_text(f'PESEL = "{with_pesel_checksum("9001010123")}"\n', encoding="utf-8")
+    (tmp_path / "rachunek.txt").write_text("Odbiorca: ZMYŚLONA Firma Sp. z o.o.\n", encoding="utf-8")
+    assert len(check.check_personal_data(tmp_path, files=["test_x.py", "rachunek.txt"])) == 1
+    (tmp_path / ".dane-prywatne.txt").write_text("# kontrahenci\nzmyślona firma\n\n", encoding="utf-8")
+    problems = check.check_personal_data(tmp_path, files=["test_x.py", "rachunek.txt"])
+    assert len(problems) == 2 and any("rachunek.txt" in p and ".dane-prywatne.txt" in p for p in problems)
+    assert not any("zmyślona firma" in p for p in problems)          # bramka nie powtarza znalezionej wartości
+
+
+def test_real_repository_has_no_personal_data(check):
+    """Aktualne repozytorium nie zawiera danych osobowych (u maintainera także wartości z `.dane-prywatne.txt`)."""
+    assert check.check_personal_data() == []

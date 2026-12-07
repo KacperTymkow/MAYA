@@ -8,6 +8,7 @@ Kontrole napisane są jako funkcje zwracające listę problemów, żeby dało si
 
 import argparse
 import ast
+import datetime
 import re
 import subprocess
 import sys
@@ -29,6 +30,19 @@ FORBIDDEN_TRACKED = re.compile(r"(^|/)\.env$|\.(pdf|sqlite|sqlite3|db|key|pem)$"
 DANGEROUS_CALLS = {"eval", "exec"}  # Wywołania zabronione w kodzie produkcyjnym.
 ARCHIVE_PATHS = ("/mnt/archiwum", "/run/media", "/home/")  # Ścieżki z konkretnej maszyny: w kodzie nigdy, tylko w konfiguracji.
 SELF_SCANNED_EXEMPT = {"scripts/check.py", "tests/test_check.py"}  # Pliki z wzorcami testowymi: pomijane w skanie sekretów.
+PESEL_CENTURY = {0: 1900, 20: 2000, 40: 2100, 60: 2200, 80: 1800}  # Przesunięcie miesiąca w PESEL -> pierwszy rok stulecia.
+PESEL_RE = re.compile(r"(?<![0-9A-Za-z])\d{11}(?![0-9A-Za-z])")  # Kandydat na PESEL: 11 cyfr, nie w środku skrótu ani dłuższej liczby.
+IBAN_RE = re.compile(r"(?<![0-9A-Za-z])[A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){2,7}(?: ?[0-9A-Z]{1,3})?(?![0-9A-Za-z])")  # Kandydat na IBAN (z kodem kraju, ze spacjami co 4 znaki albo bez).
+NRB_RE = re.compile(r"(?<![0-9A-Za-z])\d{2}(?: ?\d{4}){6}(?![0-9A-Za-z])")  # Kandydat na polski numer konta bez "PL" (26 cyfr).
+EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")  # Adres e-mail; grupa 1 to domena.
+EXAMPLE_EMAIL_DOMAINS = ("example.com", "example.net", "example.org", "users.noreply.github.com")  # Domeny przykładowe (RFC 2606) i adresy noreply GitHuba: wraz z subdomenami.
+EXAMPLE_EMAIL_TLDS = (".example", ".test", ".invalid", ".localhost")  # Zarezerwowane końcówki (RFC 2606, RFC 6761): adres nie może należeć do nikogo.
+PII_FAKE_VALUES = frozenset({  # Jawna lista zmyślonych wartości, które wolno trzymać w repo mimo poprawnej sumy kontrolnej.
+    "44051401359",                      # PESEL z przykładów (Wikipedia, dokumentacje): tests/test_diagnoza.py, tests/test_check.py
+    "PL61109010140000071219812874",     # przykładowy IBAN z dokumentacji bankowych: tests/test_check.py
+    "git@github.com",                   # adres SSH GitHuba w instrukcji klonowania, nie skrzynka pocztowa
+})
+PRIVATE_VALUES_FILE = ".dane-prywatne.txt"  # Lokalna lista prawdziwych wartości (imię, adres, kontrahent), poza Gitem; wiersz = wartość, # = komentarz.
 CODE_DIRS = ("maya/", "skille/")  # Katalogi, których zmiana wymaga wpisu w dokumentacji.
 PRIVATE_NOTES = ("BACKLOG.md", "docs/DZIENNIK.md")  # Prywatne notatki maintainera (poza Gitem): zmiana od ostatniego commitu.
 PUBLIC_NOTES = ("CHANGELOG.md",)  # Publiczny wpis o zmianie (dla każdego, kto sklonował repo i nie ma prywatnych notatek).
@@ -128,6 +142,96 @@ def last_commit_time(root: Path = ROOT) -> float:
     return float(out[0]) if out else 0.0
 
 
+def pesel_valid(digits: str) -> bool:
+    """Czy 11 cyfr to możliwy PESEL: poprawna data urodzenia (z kodowaniem stulecia w miesiącu) i cyfra kontrolna."""
+    if len(digits) != 11 or not digits.isdigit():
+        return False
+    weights = (1, 3, 7, 9, 1, 3, 7, 9, 1, 3)
+    if (10 - sum(int(d) * w for d, w in zip(digits, weights)) % 10) % 10 != int(digits[10]):
+        return False
+    year, coded_month, day = int(digits[0:2]), int(digits[2:4]), int(digits[4:6])
+    century = PESEL_CENTURY.get(coded_month - coded_month % 20)  # 1-12 -> XX w., 21-32 -> XXI w., 81-92 -> XIX w.
+    try:
+        datetime.date(century + year, coded_month % 20, day)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def iban_valid(value: str) -> bool:
+    """Czy napis (bez spacji, z kodem kraju) ma poprawną sumę kontrolną IBAN (mod 97 == 1)."""
+    value = value.replace(" ", "").upper()
+    if not re.fullmatch(r"[A-Z]{2}\d{2}[0-9A-Z]{10,30}", value):
+        return False
+    moved = value[4:] + value[:4]
+    return int("".join(str(int(c, 36)) for c in moved)) % 97 == 1
+
+
+def email_is_example(domain: str) -> bool:
+    """Czy domena e-maila jest przykładowa (RFC 2606/6761 albo noreply GitHuba), więc adres nie należy do żadnej osoby."""
+    domain = domain.lower()
+    return domain.endswith(EXAMPLE_EMAIL_TLDS) or any(domain == d or domain.endswith("." + d) for d in EXAMPLE_EMAIL_DOMAINS)
+
+
+def find_personal_data(text: str, allowed: frozenset[str] = PII_FAKE_VALUES) -> list[str]:
+    """Dane osobowe w tekście: PESEL z poprawną sumą, numer konta (IBAN/NRB) z poprawną sumą, e-mail spoza domen przykładowych.
+
+    Zwraca opisy znalezisk z zamaskowaną wartością (bramka nie powtarza danych, które znalazła). Wartości z `allowed`
+    (jawna lista zmyślonych danych testowych) są pomijane.
+    """
+    found = []
+    for match in PESEL_RE.finditer(text):
+        if match.group() not in allowed and pesel_valid(match.group()):
+            found.append(f"PESEL {match.group()[:2]}…{match.group()[-2:]}")
+    accounts = {m.group().replace(" ", "") for m in IBAN_RE.finditer(text)}
+    accounts |= {"PL" + m.group().replace(" ", "") for m in NRB_RE.finditer(text)}
+    for account in sorted(accounts):
+        if account not in allowed and iban_valid(account):
+            found.append(f"numer konta {account[:4]}…{account[-4:]}")
+    for match in EMAIL_RE.finditer(text):
+        if match.group() not in allowed and not email_is_example(match.group(1)):
+            found.append(f"e-mail …@{match.group(1)}")
+    return found
+
+
+def private_values(root: Path = ROOT) -> list[str]:
+    """Prawdziwe wartości z lokalnego `.dane-prywatne.txt` (małymi literami, bez pustych wierszy i komentarzy); brak pliku = pusta lista.
+
+    Wzorce nie rozpoznają imienia, adresu ani nazwy kontrahenta, więc maintainer pracujący na prawdziwych dokumentach
+    wpisuje je tu. Plik jest w `.gitignore`; w CI go nie ma i ta część kontroli działa tylko lokalnie (hak przed commitem).
+    """
+    path = root / PRIVATE_VALUES_FILE
+    if not path.is_file():
+        return []
+    lines = (line.strip().lower() for line in path.read_text(encoding="utf-8").splitlines())
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def check_personal_data(root: Path = ROOT, files: list[str] | None = None) -> list[str]:
+    """Dane osobowe w plikach śledzonych przez Git (M-113): po publikacji repo taki commit to nieodwracalny wyciek.
+
+    Skanuje każdy śledzony plik tekstowy, także samą bramkę i jej testy (zmyślone wartości są na liście
+    `PII_FAKE_VALUES`). Do testów: zmyślone dane z domen `.example`, PESEL i konta z listy albo z błędną sumą.
+    Dodatkowo szuka wartości z lokalnego `.dane-prywatne.txt` (bez rozróżniania wielkości liter).
+    """
+    problems = []
+    secrets = private_values(root)
+    for rel in (git_lines("ls-files", root=root) if files is None else files):
+        path = root / rel
+        if not path.is_file() or path.stat().st_size > 2_000_000:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        problems += [f"dane osobowe: {rel} zawiera {what} (zmyślone dane: domena .example albo PII_FAKE_VALUES)"
+                     for what in find_personal_data(text)]
+        lowered = text.lower()
+        problems += [f"dane osobowe: {rel} zawiera wartość z {PRIVATE_VALUES_FILE} ({value[:2]}…, {len(value)} znaków)"
+                     for value in secrets if value in lowered]
+    return problems
+
+
 def check_docs(root: Path = ROOT, changed: list[str] | None = None, since: float | None = None) -> list[str]:
     """Dokumentacja: zmiana w `maya/` albo `skille/` wymaga wpisu o niej.
 
@@ -177,7 +281,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--audit", action="store_true", help="dodatkowo audyt podatności zależności (sieć)")
     ap.add_argument("--no-tests", action="store_true", help="pomiń pytest (tylko do szybkiej diagnostyki, nie przed commitem)")
     args = ap.parse_args(argv)
-    steps = [("zależności", check_dependencies), ("bezpieczeństwo", check_security), ("dokumentacja", check_docs)]
+    steps = [("zależności", check_dependencies), ("bezpieczeństwo", check_security), ("dane osobowe", check_personal_data),
+             ("dokumentacja", check_docs)]
     if not args.no_tests:
         steps.append(("testy, docstringi, referencja", run_tests))
     if args.audit:

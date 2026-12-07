@@ -527,7 +527,9 @@ class MayaApp(App):
             yield Static(Text(MENU_HINT), id="menu-hint")
         with Horizontal(id="prompt-row"):
             yield Static("›", id="prompt-mark")
-            yield PromptInput(placeholder=PLACEHOLDER, id="prompt")
+            # Bez zaznaczania przy fokusie: tekst wpisany za użytkownika (np. "/me " po założeniu archiwum) nie może zniknąć
+            # przy pierwszej literze, a po kliknięciu przycisku powrót do pola nie zaznacza pytania do skasowania.
+            yield PromptInput(placeholder=PLACEHOLDER, id="prompt", select_on_focus=False)
         yield Footer(show_command_palette=False)  # Ctrl+P jest w BINDINGS z polskim opisem
 
     def _welcome(self) -> Vertical:
@@ -588,12 +590,8 @@ class MayaApp(App):
             Text("Kolejne nazwy (np. nazwisko panieńskie, firma) dodasz później tą samą komendą /me.", style="dim")))
         prompt = self.query_one("#prompt", Input)
         prompt.value = "/me "
+        prompt.cursor_position = len(prompt.value)
         prompt.focus()
-
-        def cursor_to_end() -> None:
-            """Po fokusie: `Input` zaznacza wtedy cały tekst (select_on_focus), a pisanie zastąpiłoby `/me `."""
-            prompt.cursor_position = len(prompt.value)
-        self.call_after_refresh(cursor_to_end)
 
     # --- rozmowa: dymki ---
     def _chat(self) -> VerticalScroll:

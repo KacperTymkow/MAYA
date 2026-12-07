@@ -816,6 +816,9 @@ def test_first_run_other_folder_opens_picker(tmp_path, monkeypatch):
         app.query(".action").last().press()
         await settle(app, pilot)
         assert isinstance(app.screen, PickPathScreen)
+        await pilot.press("escape")  # otwarte okno przy końcu testu potrafi zawiesić zamykanie aplikacji (CI: 15 min)
+        await settle(app, pilot)
+        assert not isinstance(app.screen, PickPathScreen) and "Anulowano" in last_maya(app)
     run(app, scenario)
 
 

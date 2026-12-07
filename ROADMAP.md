@@ -6,8 +6,7 @@ What is planned for Maya, in order. This file is the source of the roadmap on th
 ## Now
 
 - **Full-screen terminal interface.** Chat with Maya, pick files in a window, approve the upload plan, review documents Maya was unsure about.
-- **One-command install.** A single line in the terminal installs Maya and its local model. Linux first, then macOS and Windows.
-- **First run on any computer.** Choose where your archive lives and tell Maya who you are, without editing config files.
+- **One-command install on macOS.** Linux and Windows already install Maya and its local model with a single line.
 
 ## Next
 

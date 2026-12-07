@@ -814,10 +814,12 @@ def test_first_run_other_folder_opens_picker(tmp_path, monkeypatch):
     async def scenario(app, pilot):
         await settle(app, pilot)
         app.query(".action").last().press()
-        await settle(app, pilot)
+        # Nie `settle` przy otwartym oknie: drzewo katalogów ma stały wątek wczytujący, więc czekanie na koniec wszystkich
+        # wątków trwałoby wiecznie (na wolnym runnerze CI zawsze, na szybkim laptopie rzadko).
+        await pilot.pause(0.5)
         assert isinstance(app.screen, PickPathScreen)
-        await pilot.press("escape")  # otwarte okno przy końcu testu potrafi zawiesić zamykanie aplikacji (CI: 15 min)
-        await settle(app, pilot)
+        await pilot.press("escape")
+        await pilot.pause(0.3)
         assert not isinstance(app.screen, PickPathScreen) and "Anulowano" in last_maya(app)
     run(app, scenario)
 

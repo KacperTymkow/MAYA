@@ -5,8 +5,10 @@ types, translations, documentation, bug reports and ideas.
 
 ## Before you open a pull request
 
-- Run the quality gate: `uv run python scripts/check.py --audit` (dependencies, tests, docstrings, security, documentation).
-- Never include real personal documents, passwords, keys or tokens. Use made-up test data.
+- Run the quality gate: `uv run python scripts/check.py --audit` (dependencies, tests, docstrings, security, personal data, documentation).
+- Use only made-up data in tests and fixtures: e-mail addresses in reserved domains (`example.com`, `*.example`), no real
+  PESEL or account numbers. The gate rejects a PESEL or an account number with a valid checksum and any other e-mail domain.
+- Never include real personal documents, passwords, keys or tokens.
 - Keep changes small and describe what problem they solve.
 
 ## Terms for contributions

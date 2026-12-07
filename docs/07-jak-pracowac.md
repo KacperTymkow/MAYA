@@ -11,7 +11,7 @@ wpis w `CHANGELOG.md`.
 **Na końcu**, zanim zamkniesz laptop albo otworzysz pull request:
 
 1. `uv run python scripts/check.py --audit` przechodzi (bramka D-37: zależności i podatności, testy, docstringi,
-   referencja, bezpieczeństwo, wpis o zmianie; hak `.githooks/pre-commit` wymusza ją przy commicie).
+   referencja, bezpieczeństwo, dane osobowe, wpis o zmianie; hak `.githooks/pre-commit` wymusza ją przy commicie).
 2. Kod się zmienił? `uv run python scripts/gen_docs.py` (odświeża referencję).
 3. Zmiana widoczna dla użytkownika? Wpis po angielsku w [CHANGELOG.md](../CHANGELOG.md) (Added, Changed, Fixed, Security,
    Removed); zmiana planów: [ROADMAP.md](../ROADMAP.md). Potem `uv run python scripts/site.py --apply` (strona w `web/`;

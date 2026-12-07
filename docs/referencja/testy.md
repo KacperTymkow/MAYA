@@ -3,7 +3,7 @@
 
 # Katalog testów
 
-Funkcji testowych: **338** (przypadki parametryzowane liczą się w pytest osobno).
+Funkcji testowych: **343** (przypadki parametryzowane liczą się w pytest osobno).
 
 Generowany z docstringów testów. Jak uruchamiać i co obejmują: [04-testy-i-ewaluacja.md](../04-testy-i-ewaluacja.md).
 
@@ -62,7 +62,7 @@ Karty OKF v0.2: pola, serializacja, stary format, zachowanie nieznanych pól, za
 | `test_written_card_and_counterparty_are_okf_and_indexed_with_tags` | Zapis tworzy kartę OKF i kartę kontrahenta; tagi są wyszukiwalne (np. "ubezpieczenia"). |
 | `test_manual_review_is_authored_and_verified_by_human` | Ręczny opis z /przeglad: `generated.by` i `verified` to `human:`, brak `draft` (poziom human-reviewed). |
 
-## `tests/test_check.py` (9)
+## `tests/test_check.py` (14)
 
 Bramka jakości (`scripts/check.py`) naprawdę wykrywa błędy: zależności, sekrety, niebezpieczny kod, brak wpisu w dokumentacji.
 
@@ -77,6 +77,11 @@ Bramka jakości (`scripts/check.py`) naprawdę wykrywa błędy: zależności, se
 | `test_env_example_is_not_forbidden` | `.env.example` (wzór bez sekretów) może być w repozytorium. |
 | `test_code_change_without_docs_entry_is_reported` | D-64: zmiana w maya/ albo skille/ wymaga wpisu: CHANGELOG.md w commicie albo (u maintainera) prywatna notatka zmieniona po ostatnim commicie; w klonie bez prywatnych notatek wystarcza CHANGELOG.md; bez kodu nic nie trzeba. |
 | `test_declared_dependencies_normalizes_names_and_groups` | Nazwy pakietów są małymi literami, bez dodatków (`[crypto]`) i wersji; grupy deweloperskie wliczone. |
+| `test_pesel_needs_checksum_and_real_birth_date` | M-113: PESEL to 11 cyfr z poprawną cyfrą kontrolną i istniejącą datą (stulecie zakodowane w miesiącu). |
+| `test_personal_data_is_found_and_masked` | PESEL, konto z kodem kraju i bez, e-mail z prawdziwej domeny: wykryte, a w opisie bez pełnej wartości. |
+| `test_fake_and_invalid_values_pass` | Zmyślone dane przechodzą: wartości z PII_FAKE_VALUES, błędne sumy, domeny przykładowe, skróty sha256. |
+| `test_personal_data_check_scans_tracked_files_and_private_list` | Skan plików repo: PESEL w teście i wartość z lokalnej `.dane-prywatne.txt` (bez wielkości liter) dają problem. |
+| `test_real_repository_has_no_personal_data` | Aktualne repozytorium nie zawiera danych osobowych (u maintainera także wartości z `.dane-prywatne.txt`). |
 
 ## `tests/test_ci.py` (2)
 

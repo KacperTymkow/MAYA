@@ -5,6 +5,11 @@ This file is the source of the patch notes on the website (`uv run python script
 Maya has no numbered release yet; until the first one, entries are grouped by date.
 
 
+## 2026-12-07
+
+### Security
+- The quality gate (`scripts/check.py`, also run on every pull request) rejects personal data in the repository: a PESEL or a bank account number with a valid checksum and any e-mail address outside the reserved example domains. Made-up test values are listed explicitly. A maintainer can add a local, untracked list of real values (address, counterparties, document numbers) that must never appear in the code.
+
 ## 2026-11-22
 
 ### Added

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from maya import index, okf
-from maya.archive import ArchiveUnavailable, find_archive_root
+from maya.archive import ArchiveUnavailable, archive_configured, find_archive_root
 from maya.ask import Answer, answer, answer_full, answer_with_usage
 from maya.config import load_llm_config
 from maya.ingest import (
@@ -175,6 +175,7 @@ class Status:
     inbox: int  # pliki w _wplyw/
     model: str  # nazwa modelu
     model_up: bool  # czy model odpowiada
+    setup: bool = False  # nic nie wskazuje archiwum (pierwsze uruchomienie): Maya prowadzi przez jego założenie
 
 
 @dataclass
@@ -242,7 +243,8 @@ class Maya:
             inbox = sum(1 for p in (self.root / INBOX).iterdir() if p.is_file() and not p.name.startswith("."))
         docs = self.con.execute("SELECT count(*) FROM docs").fetchone()[0]
         return Status(self.root, self.root_error, docs, inbox,
-                      self.llm.config.model if self.llm else "(bez modelu)", self.model_up())
+                      self.llm.config.model if self.llm else "(bez modelu)", self.model_up(),
+                      setup=self.root is None and not archive_configured())
 
     def model_up(self) -> bool:
         """Czy endpoint `/models` modelu odpowiada w ciągu 3 s."""

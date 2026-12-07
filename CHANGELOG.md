@@ -5,6 +5,12 @@ This file is the source of the patch notes on the website (`uv run python script
 Maya has no numbered release yet; until the first one, entries are grouped by date.
 
 
+## 2026-12-07
+
+### Added
+- First start guides a new user: Maya offers to create the archive in the Documents folder (or another folder of your choice), sets up its folders, and then asks for your name as it appears in documents, so it knows which party of a contract or bill is you. It says plainly that everything stays on your computer.
+- A test guards the privacy promise: only the language-model client may use the network, and the default model runs on your own computer.
+
 ## 2026-11-22
 
 ### Added

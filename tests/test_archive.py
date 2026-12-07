@@ -119,3 +119,12 @@ def test_to_relative_rejects_outside(tmp_path):
     """Plik spoza archiwum nie dostanie ścieżki względnej."""
     with pytest.raises(ValueError):
         to_relative("/etc/passwd", tmp_path)
+
+
+def test_archive_configured_only_when_something_points_to_it():
+    """Pierwsze uruchomienie = ani ARCHIWUM_ROOT, ani ARCHIWUM_KANDYDACI (puste wartości się nie liczą)."""
+    from maya.archive import archive_configured
+    assert not archive_configured({})
+    assert not archive_configured({"ARCHIWUM_ROOT": "  ", "ARCHIWUM_KANDYDACI": ""})
+    assert archive_configured({"ARCHIWUM_ROOT": "/nie/ma"})
+    assert archive_configured({"ARCHIWUM_KANDYDACI": "/a"})

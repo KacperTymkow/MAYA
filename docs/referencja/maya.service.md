@@ -35,6 +35,7 @@ Stan do wyświetlenia: archiwum (albo błąd), dokumenty w indeksie, pliki we wp
 | `inbox` | `int` | `—` | pliki w _wplyw/ |
 | `model` | `str` | `—` | nazwa modelu |
 | `model_up` | `bool` | `—` | czy model odpowiada |
+| `setup` | `bool` | `False` | nic nie wskazuje archiwum (pierwsze uruchomienie): Maya prowadzi przez jego założenie |
 
 ### `CommitReport`
 

@@ -22,6 +22,12 @@ działają od razu. **Po zmianie zależności w `pyproject.toml` powtórz to sam
 
 Kod wyjścia: 0 normalnie, 2 gdy uruchomione bez interaktywnego terminala.
 
+**Pierwsze uruchomienie (D-69).** Gdy nic nie wskazuje archiwum (ani `ARCHIWUM_ROOT`, ani `ARCHIWUM_KANDYDACI`), Maya wita
+się, mówi, że wszystko zostaje na komputerze, i proponuje `<Dokumenty>/Maya-archiwum` (folder dokumentów z
+`user-dirs.dirs`, potem `Dokumenty` albo `Documents`) albo "Wybierz inny folder". Po założeniu archiwum pyta o imię
+i nazwisko w dokumentach i wpisuje w pole `/me `. Wskazane, ale niedostępne archiwum (odłączony pendrive) to nie
+pierwsze uruchomienie: wtedy Maya tylko mówi, że go nie widzi.
+
 ### Ekran i wygląd
 
 Górny pasek: `◆ maya` i tryb, po prawej model (zielona albo czerwona kropka), archiwum i liczba dokumentów. Ekran

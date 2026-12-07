@@ -40,6 +40,13 @@ Lista kandydatów na korzeń archiwum z `ARCHIWUM_KANDYDACI` (pusta, gdy zmienna
 
 Katalog istnieje i nie jest pusty (pusty punkt montowania = dysk niezamontowany).
 
+### `archive_configured(env: dict[str, str] | None=None) -> bool`
+
+Czy cokolwiek wskazuje archiwum (`ARCHIWUM_ROOT` albo `ARCHIWUM_KANDYDACI`).
+
+False oznacza pierwsze uruchomienie: Maya prowadzi przez założenie archiwum. True przy niedostępnym archiwum to inna
+sytuacja (np. odłączony pendrive) i wtedy Maya niczego nie zakłada sama.
+
 ### `find_archive_root(candidates: Sequence[Path] | None=None, env: dict[str, str] | None=None) -> Path`
 
 Zwraca korzeń archiwum albo rzuca `ArchiveUnavailable`.

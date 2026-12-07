@@ -45,6 +45,8 @@ Podpowiedzi `/` i `@`: `maya.tui_suggest`; okna dialogowe: `maya.tui_screens`.
 | `MENU_HINT` | `"↑↓ select · Enter run · Tab insert into the field (to add an argument) · Esc close"` | Stopka panelu komend. |
 | `LIST_LIMIT` | `500` | Najwięcej plików z jednego folderu na liście wyboru (jak w klasycznym widoku). |
 | `SEARCH_TILES` | `4` | Kafelki animacji "szukam" (◆ ◇ ◇ ◇): światło wędruje po nich, jak po dokumentach w stosie. |
+| `ARCHIVE_FOLDER` | `"Maya-archiwum"` | Nazwa folderu archiwum proponowana przy pierwszym uruchomieniu. |
+| `PRIVACY_NOTE` | `"Wszystko zostaje na tym komputerze: dokumenty, opis i model językowy działają lokalnie, Maya niczego nie wys…` | Obietnica prywatności z powitania (pierwsze uruchomienie); pilnuje jej tests/test_privacy.py. |
 
 ## Klasy
 
@@ -198,6 +200,17 @@ Pobiera `Status` w wątku i odświeża górny pasek.
 #### `MayaApp._show_state(self, st: Status) -> None`
 
 Górny pasek (kropka modelu, liczba dokumentów, archiwum) i linie startowe na ekranie powitalnym.
+
+#### `MayaApp.start_onboarding(self) -> None`
+
+Pierwsze uruchomienie (nic nie wskazuje archiwum): powitanie, obietnica prywatności i wybór miejsca archiwum.
+
+"Załóż" tworzy folder i strukturę w proponowanym miejscu (`/path create`), "Wybierz inny folder" otwiera okno
+wyboru (`/path choose`). Po założeniu archiwum Maya pyta o profil (`ask_who_you_are`).
+
+#### `MayaApp.ask_who_you_are(self) -> None`
+
+Po założeniu archiwum, gdy profil jest pusty: pytanie, jak użytkownik nazywa się w dokumentach, i pole z `/me `.
 
 #### `MayaApp._chat(self) -> VerticalScroll`
 
@@ -496,6 +509,11 @@ Logo B z półbloków: górny piksel to kolor znaku `▀`, dolny to jego tło (a
 ### `documents_label(n: int) -> str`
 
 Liczba dokumentów po polsku: 1 dokument, 2 dokumenty, 5 dokumentów, 22 dokumenty.
+
+### `documents_folder(home: Path) -> Path`
+
+Folder dokumentów użytkownika: `XDG_DOCUMENTS_DIR` z `~/.config/user-dirs.dirs` (Linux), potem `Dokumenty`
+albo `Documents` (Windows, macOS, Linux po angielsku); gdy żadnego nie ma, katalog domowy.
 
 ### `boot_text(st: Status | None, with_model: bool=True, accent: str='green') -> Text`
 

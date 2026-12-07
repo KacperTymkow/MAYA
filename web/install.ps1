@@ -163,7 +163,7 @@
         Install-Maya $source $work
         Say "Maya is installed."
         Note "Open a new terminal (Windows Terminal looks best) and type:  maya"
-        Note "On first start use /path to point Maya to the folder with your documents."
+        Note "On first start Maya asks where to create your archive and what your name is in documents; everything stays on this computer."
         Note "To update later, run the same installer command again."
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

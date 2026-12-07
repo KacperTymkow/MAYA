@@ -160,7 +160,7 @@ main() {
   else
     note "Your shell profile could not be updated. Add $tool_bin to PATH, or start Maya with:  $tool_bin/maya"
   fi
-  note "On first start use /path to point Maya to the folder with your documents."
+  note "On first start Maya asks where to create your archive and what your name is in documents; everything stays on this computer."
   note "To update later, run the same installer command again."
 }
 

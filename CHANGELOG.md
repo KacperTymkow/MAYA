@@ -14,6 +14,9 @@ Maya has no numbered release yet; until the first one, entries are grouped by da
 ### Changed
 - Maya installs with one command on Linux and Windows: the repository is public, and the website and README show working install commands. macOS is still in progress.
 
+### Fixed
+- Dialogs (file review, folder picker, upload plan, file selection) keep their buttons visible in any terminal size. In a terminal shorter than about 35 lines the buttons used to fall off the screen, so a file in review could not be confirmed. The content now scrolls and the buttons stay pinned at the bottom.
+
 ### Security
 - The quality gate (`scripts/check.py`, also run on every pull request) rejects personal data in the repository: a PESEL or a bank account number with a valid checksum and any e-mail address outside the reserved example domains. Made-up test values are listed explicitly. A maintainer can add a local, untracked list of real values (address, counterparties, document numbers) that must never appear in the code.
 

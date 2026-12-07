@@ -3,7 +3,7 @@
 
 # Katalog testów
 
-Funkcji testowych: **351** (przypadki parametryzowane liczą się w pytest osobno).
+Funkcji testowych: **353** (przypadki parametryzowane liczą się w pytest osobno).
 
 Generowany z docstringów testów. Jak uruchamiać i co obejmują: [04-testy-i-ewaluacja.md](../04-testy-i-ewaluacja.md).
 
@@ -459,7 +459,7 @@ Tagi: słownik zamknięty, wczytywanie (domyślny i własny), deterministyczne n
 | `test_broken_vocabulary_is_a_clear_error` | Błędna reguła (brak wzorca i pola, zły regex) to VocabularyError, nie zwykły wyjątek. _(parametryzowany)_ |
 | `test_missing_vocabulary_is_a_clear_error` | Brak obu plików słownika: czytelny błąd. |
 
-## `tests/test_tui.py` (40)
+## `tests/test_tui.py` (42)
 
 Widok pełnoekranowy (`maya --tui`, Textual): powitanie, pytania, dymki, źródła, menu `/` i `@`, komendy, wgrywanie
 z oknem wyboru i planem, diagnoza pliku, motywy.
@@ -508,6 +508,8 @@ Aplikacja działa w trybie bez ekranu (`run_test`) z atrapą warstwy usług, wi�
 | `test_configured_but_missing_archive_is_not_a_first_run` | Wskazane, ale niedostępne archiwum (np. odłączony pendrive) to nie pierwsze uruchomienie: Maya niczego nie proponuje założyć, tylko mówi, że go nie widzi. |
 | `test_documents_folder_follows_user_dirs_then_common_names` | Folder dokumentów: XDG_DOCUMENTS_DIR z user-dirs.dirs, potem Dokumenty/Documents, a bez nich katalog domowy. |
 | `test_boot_line_on_first_run_is_calm_not_an_error` | Pierwsze uruchomienie to nie awaria: pod logo "archiwum jeszcze nie założone" zamiast czerwonego ✗. |
+| `test_every_dialog_keeps_its_buttons_on_screen_in_a_small_terminal` | Okno przeglądu w terminalu niższym niż ok. 35 wierszy chowało "Dalej" i komunikat błędu, więc nie dało się przejść dalej (zgłoszenie z prawdziwego użycia). Ta sama sztywna wysokość dotyczyła wszystkich okien, także wyboru folderu przy pierwszym starcie. Teraz przyciski i podpowiedź są przypięte na dole w każdym oknie. |
+| `test_review_form_scrolls_to_the_last_field_and_stays_compact_on_a_tall_terminal` | Przegląd w niskim terminalu: formularz się przewija, ostatnie pole da się zobaczyć i nie chowa się pod przyciskami. W wysokim terminalu okno nie rozciąga się na cały ekran. |
 
 ## `tests/test_tui_suggest.py` (8)
 

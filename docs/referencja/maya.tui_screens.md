@@ -20,7 +20,7 @@ dokładnie, co się stanie). Nazwy plików są wyświetlane dosłownie (`Text`),
 | nazwa | wartość | opis |
 |---|---|---|
 | `PLACES` | `(("Pobrane", "Pobrane"), ("Downloads", "Pobrane"), ("Dokumenty", "Dokumenty"), ("Documents", "Dokumenty"), ("…` | Skróty w oknie wyboru: (folder w katalogu domowym, napis na przycisku). |
-| `DIALOG_CSS` | `""" PickPathScreen, SelectFilesScreen, PlanScreen, ReviewScreen, ThemeScreen { align: center middle; backgrou…` | Wspólny wygląd okien: wyśrodkowana karta z zaokrągloną ramką w kolorze motywu, tytuł w ramce, przyciski na dole. |
+| `DIALOG_CSS` | `""" PickPathScreen, SelectFilesScreen, PlanScreen, ReviewScreen, ThemeScreen { align: center middle; backgrou…` | Wspólny wygląd okien: wyśrodkowana karta z zaokrągloną ramką w kolorze motywu, tytuł w ramce. Okno nie jest wyższe niż ekran: pasek `.actions` (podpowiedź lub błąd i przyciski) jest przypięty na dole, a treść (drzewo, lista, tabela, formularz) kurczy się i przewija, więc przyciski są widoczne w każdym rozmiarze terminala (M-117). |
 
 ## Klasy
 

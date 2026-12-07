@@ -10,6 +10,7 @@ from datetime import date
 from pathlib import Path
 
 from rich.text import Text
+from textual.widgets import Button
 
 from maya.ask import Answer
 from maya.classify import Classification
@@ -855,3 +856,86 @@ def test_boot_line_on_first_run_is_calm_not_an_error():
     first = boot_text(Status(None, "archiwum niedostępne", 0, 0, "m", True, setup=True)).plain
     assert "archiwum jeszcze nie założone" in first and "Nie widzę" not in first
     assert "Nie widzę Twojego archiwum" in boot_text(Status(None, "x", 0, 0, "m", True)).plain
+
+
+# Okna w niskim terminalu (M-117): przyciski zawsze widoczne, treść się przewija.
+LONG_PREVIEW = " ".join(["Firma Przykładowa Sp. z o.o. ul. Testowa 1 00-001 Warszawa NIP: 0000000000"] * 8)  # zmyślony podgląd
+
+
+def dialog_factories(tmp_path: Path) -> dict:
+    """Każde okno Mayi z danymi zmyślonymi, zbudowane od zera (nazwa -> funkcja tworząca ekran)."""
+    from maya.tui_screens import ReviewScreen, ThemeScreen
+    files = [(f"faktura_{i:02}.pdf", tmp_path / f"faktura_{i:02}.pdf", True) for i in range(40)]
+    rows = [(f"faktura_{i:02}.pdf", "nowy", f"08_Zakupy/2026/faktura_{i:02}.pdf") for i in range(40)]
+    return {
+        "wybór folderu": lambda: PickPathScreen("Gdzie założyć archiwum?", tmp_path, True, home=tmp_path),
+        "wybór plików": lambda: SelectFilesScreen("Pliki z folderu", files),
+        "plan": lambda: PlanScreen(rows, 40, 0),
+        "przegląd": lambda: ReviewScreen("Faktura.pdf", "reguły nie rozpoznały typu", LONG_PREVIEW,
+                                         [("zakup", "zakup (paragon, faktura, gwarancja)")], {}, "zakup", "", "", True),
+        "motyw": lambda: ThemeScreen([(name, name, "#00ff00") for name in THEMES], "maya"),
+    }
+
+
+def open_dialog(make, size: tuple[int, int], check) -> None:
+    """Otwiera okno w terminalu o rozmiarze `size` i wykonuje `check(screen, pilot)` (korutynę). Bez czekania na wątki:
+    drzewo folderów ma stały wątek (M-115)."""
+    from textual.app import App
+
+    class Host(App):
+        """Pusta aplikacja, która tylko pokazuje okno."""
+
+        def on_mount(self) -> None:
+            """Pokazuje badane okno."""
+            self.push_screen(make())
+
+    async def main():
+        app = Host()
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.3)
+            await check(app.screen, pilot)
+    asyncio.run(main())
+
+
+def visible(widget, height: int) -> bool:
+    """Czy widżet jest w całości na ekranie o wysokości `height`."""
+    r = widget.region
+    return r.height > 0 and r.y >= 0 and r.bottom <= height
+
+
+def test_every_dialog_keeps_its_buttons_on_screen_in_a_small_terminal(tmp_path):
+    """Okno przeglądu w terminalu niższym niż ok. 35 wierszy chowało "Dalej" i komunikat błędu, więc nie dało się przejść
+    dalej (zgłoszenie z prawdziwego użycia). Ta sama sztywna wysokość dotyczyła wszystkich okien, także wyboru folderu przy
+    pierwszym starcie. Teraz przyciski i podpowiedź są przypięte na dole w każdym oknie."""
+    for name, make in dialog_factories(tmp_path).items():
+        for size in ((80, 24), (80, 20)):
+            async def check(screen, pilot, name=name, size=size):
+                # podpowiedzi poza przewijanym formularzem (powód przeglądu jest w formularzu i przewija się z nim)
+                hints = [h for h in screen.query(".hint") if not any(a.has_class("form") for a in h.ancestors)]
+                assert all(visible(h, size[1]) for h in hints), f"{name} {size}: podpowiedź poza ekranem"
+                for button in screen.query(".buttons Button"):
+                    assert visible(button, size[1]), f"{name} {size}: przycisk {button.label} poza ekranem"
+                top = min(w.region.y for w in [*screen.query(".buttons Button"), *hints])
+                for part in screen.query_one(".dialog").children:  # treść okna nie wchodzi pod przyciski
+                    if not part.has_class("actions") and part.display:
+                        assert part.region.bottom <= top, f"{name} {size}: {part} zachodzi na przyciski"
+            open_dialog(make, size, check)
+
+
+def test_review_form_scrolls_to_the_last_field_and_stays_compact_on_a_tall_terminal(tmp_path):
+    """Przegląd w niskim terminalu: formularz się przewija, ostatnie pole da się zobaczyć i nie chowa się pod przyciskami.
+    W wysokim terminalu okno nie rozciąga się na cały ekran."""
+    make = dialog_factories(tmp_path)["przegląd"]
+
+    async def small(screen, pilot):
+        form, note = screen.query_one(".form"), screen.query_one("#note")
+        assert form.virtual_size.height > form.region.height  # treść dłuższa niż okno: przewijana
+        form.scroll_end(animate=False)
+        await pilot.pause(0.2)
+        assert form.region.y <= note.region.y and note.region.bottom <= form.region.bottom
+        assert note.region.bottom <= screen.query_one(".actions").region.y  # nie pod paskiem przycisków
+    open_dialog(make, (80, 24), small)
+
+    async def tall(screen, pilot):
+        assert screen.query_one(".dialog").region.height < 45
+    open_dialog(make, (120, 60), tall)

@@ -23,31 +23,35 @@ from maya.text import clean
 # Skróty w oknie wyboru: (folder w katalogu domowym, napis na przycisku).
 PLACES = (("Pobrane", "Pobrane"), ("Downloads", "Pobrane"), ("Dokumenty", "Dokumenty"), ("Documents", "Dokumenty"),
           ("Pulpit", "Pulpit"), ("Desktop", "Pulpit"))
-# Wspólny wygląd okien: wyśrodkowana karta z zaokrągloną ramką w kolorze motywu, tytuł w ramce, przyciski na dole.
+# Wspólny wygląd okien: wyśrodkowana karta z zaokrągloną ramką w kolorze motywu, tytuł w ramce. Okno nie jest wyższe niż
+# ekran: pasek `.actions` (podpowiedź lub błąd i przyciski) jest przypięty na dole, a treść (drzewo, lista, tabela, formularz)
+# kurczy się i przewija, więc przyciski są widoczne w każdym rozmiarze terminala (M-117).
 DIALOG_CSS = """
 PickPathScreen, SelectFilesScreen, PlanScreen, ReviewScreen, ThemeScreen { align: center middle; background: $background 70%; }
-.dialog { width: 90; max-width: 95%; height: auto; max-height: 90%; padding: 1 2; background: $surface;
+.dialog { width: 90; max-width: 95%; height: auto; max-height: 100%; padding: 1 2; background: $surface;
           border: round $primary; border-title-color: $primary; border-title-style: bold; }
 .dialog .hint { color: $text-muted; padding: 1 0 0 0; }
 .dialog .places { height: auto; padding: 0 0 1 0; }
 .dialog .places Button { min-width: 12; margin: 0 1 0 0; height: 3; border: round $primary 35%; background: $surface; }
+.dialog .actions { dock: bottom; height: auto; }
 .dialog .buttons { height: auto; align-horizontal: right; padding: 1 0 0 0; }
 .dialog .buttons Button { margin: 0 0 0 2; }
-.dialog DirectoryTree { height: 18; background: $background; border: round $panel; }
-.dialog SelectionList { height: auto; max-height: 20; background: $background; border: round $panel; }
-.dialog DataTable { height: auto; max-height: 18; background: $background; }
+.dialog DirectoryTree { height: 1fr; min-height: 3; background: $background; border: round $panel; }
+.dialog SelectionList { height: auto; max-height: 100%; background: $background; border: round $panel; }
+.dialog DataTable { height: auto; max-height: 100%; background: $background; }
+PickPathScreen .dialog { height: 30; }  /* drzewo wypełnia resztę; w niższym terminalu okno się zmniejsza */
 PlanScreen .dialog { width: 120; }
 ReviewScreen .dialog { width: 100; }
 ThemeScreen .dialog { width: 96; }
-ThemeScreen .row { height: auto; }
-ThemeScreen OptionList { width: 34; height: auto; border: none; background: $surface; }
+ThemeScreen .row { height: auto; max-height: 100%; }
+ThemeScreen OptionList { width: 34; height: auto; max-height: 100%; border: none; background: $surface; }
 ThemeScreen .preview { width: 1fr; height: auto; padding: 0 0 0 2; border-left: solid $primary 30%; }
 ThemeScreen .sample-user { width: auto; height: auto; background: $panel; border: tall $panel; padding: 0 1; margin: 0 0 1 8;
                            border-title-align: right; border-title-color: $text-muted; }
 ThemeScreen .sample-maya { width: auto; height: auto; border: round $primary 70%; padding: 0 1;
                            border-title-color: $primary; border-title-style: bold; }
 ThemeScreen .sample-tiles { color: $primary; }
-ReviewScreen .form { height: auto; max-height: 30; }
+ReviewScreen .form { height: auto; max-height: 100%; }
 ReviewScreen .preview { color: $text-muted; padding: 0 0 1 0; }
 ReviewScreen Label { padding: 1 0 0 0; color: $foreground; text-style: bold; }
 ReviewScreen .error { color: $error; padding: 1 0 0 0; }
@@ -104,13 +108,14 @@ class PickPathScreen(ModalScreen[Path | None]):
                         yield Button(label, name=str(self.home / name))
                 yield Button("Dom", name=str(self.home))
             yield PathTree(self.start)
-            hint = "Strzałki i Enter: rozwiń folder albo wybierz plik."
-            yield Static(hint + (" Folder: zaznacz go i kliknij \"Wybierz ten folder\"." if self.folders else ""),
-                         classes="hint")
-            with Horizontal(classes="buttons"):
-                if self.folders:
-                    yield Button("Wybierz ten folder", id="pick-folder", variant="primary")
-                yield Button("Anuluj", id="cancel")
+            with Vertical(classes="actions"):
+                hint = "Strzałki i Enter: rozwiń folder albo wybierz plik."
+                yield Static(hint + (" Folder: zaznacz go i kliknij \"Wybierz ten folder\"." if self.folders else ""),
+                             classes="hint")
+                with Horizontal(classes="buttons"):
+                    if self.folders:
+                        yield Button("Wybierz ten folder", id="pick-folder", variant="primary")
+                    yield Button("Anuluj", id="cancel")
 
     def on_mount(self) -> None:
         """Fokus na drzewie."""
@@ -169,11 +174,12 @@ class SelectFilesScreen(ModalScreen[list[Path] | None]):
         with Vertical(classes="dialog") as box:
             box.border_title = self.title_text
             yield SelectionList[Path](*((Text(clean(label)), path, on) for label, path, on in self.items))
-            yield Static("Spacja: zaznacz lub odznacz. Analizowane i wgrywane są tylko zaznaczone." +
-                         (f" {self.note}" if self.note else ""), classes="hint")
-            with Horizontal(classes="buttons"):
-                yield Button("Dalej", id="next", variant="primary")
-                yield Button("Anuluj", id="cancel")
+            with Vertical(classes="actions"):
+                yield Static("Spacja: zaznacz lub odznacz. Analizowane i wgrywane są tylko zaznaczone." +
+                             (f" {self.note}" if self.note else ""), classes="hint")
+                with Horizontal(classes="buttons"):
+                    yield Button("Dalej", id="next", variant="primary")
+                    yield Button("Anuluj", id="cancel")
 
     def on_mount(self) -> None:
         """Fokus na liście."""
@@ -213,12 +219,13 @@ class PlanScreen(ModalScreen[bool]):
             box.border_title = "Plan wgrania (nic nie zostało jeszcze zmienione)"
             yield DataTable(zebra_stripes=True, cursor_type="row")
             parts = [f"{self.new} do archiwum"] + ([f"{self.parked} do przeglądu"] if self.parked else [])
-            yield Static("Po zapisie: " + ", ".join(parts) + ". Oryginały spoza archiwum zostają na miejscu (kopia).",
-                         classes="hint")
-            with Horizontal(classes="buttons"):
-                yield Button(f"Zapisz ({', '.join(parts)})", id="save", variant="primary",
-                             disabled=not (self.new or self.parked))
-                yield Button("Anuluj", id="cancel")
+            with Vertical(classes="actions"):
+                yield Static("Po zapisie: " + ", ".join(parts) + ". Oryginały spoza archiwum zostają na miejscu (kopia).",
+                             classes="hint")
+                with Horizontal(classes="buttons"):
+                    yield Button(f"Zapisz ({', '.join(parts)})", id="save", variant="primary",
+                                 disabled=not (self.new or self.parked))
+                    yield Button("Anuluj", id="cancel")
 
     def on_mount(self) -> None:
         """Wypełnia tabelę (tekst dosłownie) i ustawia fokus na "Zapisz"."""
@@ -292,10 +299,11 @@ class ReviewScreen(ModalScreen[dict | None]):
                 if self.needs_note:
                     yield Label("Krótki opis (ułatwia wyszukiwanie)")
                     yield Input(id="note")
-            yield Static("", classes="error", id="error")
-            with Horizontal(classes="buttons"):
-                yield Button("Dalej: pokaż plan", id="next", variant="primary")
-                yield Button(self.cancel_label, id="cancel")
+            with Vertical(classes="actions"):
+                yield Static("", classes="error", id="error")
+                with Horizontal(classes="buttons"):
+                    yield Button("Dalej: pokaż plan", id="next", variant="primary")
+                    yield Button(self.cancel_label, id="cancel")
 
     def on_mount(self) -> None:
         """Podtypy dla podpowiedzianego typu i fokus na wyborze typu."""
@@ -396,7 +404,8 @@ class ThemeScreen(ModalScreen[str | None]):
                     yield maya
                     yield Static(Text.assemble(("◆ ", "bold"), ("◇ ◇ ◇", "dim"), ("  Szukam w archiwum… 1,2 s", "dim italic")),
                                  classes="sample-tiles")
-            yield Static("↑↓ podgląd na żywo · Enter wybierz · Esc wróć do poprzedniego", classes="hint")
+            with Vertical(classes="actions"):
+                yield Static("↑↓ podgląd na żywo · Enter wybierz · Esc wróć do poprzedniego", classes="hint")
 
     def on_mount(self) -> None:
         """Kursor na obecnym motywie i fokus na liście."""

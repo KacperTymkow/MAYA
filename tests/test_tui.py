@@ -764,3 +764,94 @@ def test_success_messages_use_the_theme_colour_not_hard_coded_green(tmp_path):
                           for t in texts if isinstance(t, Text)).lower()
         assert app.current_theme.primary.lower() in styles and "green" not in styles and "yellow" not in styles
     run(app, scenario)
+
+
+def first_run_maya(tmp_path, monkeypatch, configured: str = ""):
+    """Prawdziwa warstwa usług bez archiwum, jak u nowego użytkownika (`configured`: wartość ARCHIWUM_ROOT, "" = nic)."""
+    from maya import index
+    from maya.service import Maya
+    monkeypatch.setenv("ARCHIWUM_ROOT", configured)  # "" też blokuje wczytanie wartości z .env repozytorium
+    monkeypatch.setenv("ARCHIWUM_KANDYDACI", "")
+    maya = Maya(None, index.connect(tmp_path / "i.sqlite", threads=True), None, root_error="archiwum niedostępne")
+    home = tmp_path / "dom"
+    (home / "Dokumenty").mkdir(parents=True)
+    return MayaApp(maya, today=lambda: date(2026, 12, 7), opener=lambda p: None, home=home), maya, home
+
+
+def test_first_run_creates_archive_in_documents_and_asks_who_you_are(tmp_path, monkeypatch):
+    """D-69: nowy użytkownik (nic nie wskazuje archiwum) widzi powitanie z obietnicą prywatności i dwa przyciski; "Załóż"
+    tworzy ~/Dokumenty/Maya-archiwum ze strukturą i zapamiętuje je lokalnie, potem Maya pyta o imię i wpisuje `/me `,
+    a Enter zapisuje profil tylko w konfiguracji użytkownika."""
+    from maya.config import user_config_path
+    from maya.profile import load_profile, profile_path
+    app, maya, home = first_run_maya(tmp_path, monkeypatch)
+    target = home / "Dokumenty" / "Maya-archiwum"
+
+    async def scenario(app, pilot):
+        await settle(app, pilot)
+        said = last_maya(app)
+        assert "gdzie założyć Twoje archiwum" in said and "~/Dokumenty/Maya-archiwum" in said
+        assert "niczego nie wysyła" in said
+        assert [b.name for b in app.query(".action")] == [f"/path create @{target}", "/path choose"]
+        app.query(".action").first().press()
+        await settle(app, pilot)
+        assert maya.root == target and (target / "ZASADY.md").is_file() and (target / "_wplyw").is_dir()
+        assert f"ARCHIWUM_ROOT={target}" in user_config_path().read_text()
+        assert "Jak nazywasz się w dokumentach?" in last_maya(app)
+        assert app.query_one("#prompt").value == "/me " and app.focused is app.query_one("#prompt")
+        await pilot.press(*"Jan Testowy", "enter")
+        await settle(app, pilot)
+        assert load_profile().names == ("Jan Testowy",)
+        assert profile_path().parent == user_config_path().parent  # profil leży w konfiguracji użytkownika, nie w repo
+        assert len([b for b in app.query(MayaBubble) if "gdzie założyć" in text_of(b.query_one(".body"))]) == 1
+    run(app, scenario)
+
+
+def test_first_run_other_folder_opens_picker(tmp_path, monkeypatch):
+    """Przycisk "Wybierz inny folder" przy pierwszym uruchomieniu otwiera okno wyboru folderu."""
+    app, _, _ = first_run_maya(tmp_path, monkeypatch)
+
+    async def scenario(app, pilot):
+        await settle(app, pilot)
+        app.query(".action").last().press()
+        # Nie `settle` przy otwartym oknie: drzewo katalogów ma stały wątek wczytujący, więc czekanie na koniec wszystkich
+        # wątków trwałoby wiecznie (na wolnym runnerze CI zawsze, na szybkim laptopie rzadko).
+        await pilot.pause(0.5)
+        assert isinstance(app.screen, PickPathScreen)
+        await pilot.press("escape")
+        await pilot.pause(0.3)
+        assert not isinstance(app.screen, PickPathScreen) and "Anulowano" in last_maya(app)
+    run(app, scenario)
+
+
+def test_configured_but_missing_archive_is_not_a_first_run(tmp_path, monkeypatch):
+    """Wskazane, ale niedostępne archiwum (np. odłączony pendrive) to nie pierwsze uruchomienie: Maya niczego nie proponuje
+    założyć, tylko mówi, że go nie widzi."""
+    app, maya, _ = first_run_maya(tmp_path, monkeypatch, configured=str(tmp_path / "pendrive"))
+
+    async def scenario(app, pilot):
+        await settle(app, pilot)
+        assert not app.query(MayaBubble) and maya.root is None
+        assert "Nie widzę Twojego archiwum" in text_of(app.query_one("#boot"))
+    run(app, scenario)
+
+
+def test_documents_folder_follows_user_dirs_then_common_names(tmp_path):
+    """Folder dokumentów: XDG_DOCUMENTS_DIR z user-dirs.dirs, potem Dokumenty/Documents, a bez nich katalog domowy."""
+    from maya.tui import documents_folder
+    home = tmp_path / "dom"
+    home.mkdir()
+    assert documents_folder(home) == home
+    (home / "Documents").mkdir()
+    assert documents_folder(home) == home / "Documents"
+    (home / "Moje papiery").mkdir()
+    (home / ".config").mkdir()
+    (home / ".config" / "user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Moje papiery"\n', encoding="utf-8")
+    assert documents_folder(home) == home / "Moje papiery"
+
+
+def test_boot_line_on_first_run_is_calm_not_an_error():
+    """Pierwsze uruchomienie to nie awaria: pod logo "archiwum jeszcze nie założone" zamiast czerwonego ✗."""
+    first = boot_text(Status(None, "archiwum niedostępne", 0, 0, "m", True, setup=True)).plain
+    assert "archiwum jeszcze nie założone" in first and "Nie widzę" not in first
+    assert "Nie widzę Twojego archiwum" in boot_text(Status(None, "x", 0, 0, "m", True)).plain

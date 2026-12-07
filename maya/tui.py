@@ -175,6 +175,27 @@ def documents_label(n: int) -> str:
     return f"{n} dokumenty" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else f"{n} dokumentów"
 
 
+ARCHIVE_FOLDER = "Maya-archiwum"  # Nazwa folderu archiwum proponowana przy pierwszym uruchomieniu.
+PRIVACY_NOTE = (  # Obietnica prywatności z powitania (pierwsze uruchomienie); pilnuje jej tests/test_privacy.py.
+    "Wszystko zostaje na tym komputerze: dokumenty, opis i model językowy działają lokalnie, Maya niczego nie wysyła do internetu.")
+
+
+def documents_folder(home: Path) -> Path:
+    """Folder dokumentów użytkownika: `XDG_DOCUMENTS_DIR` z `~/.config/user-dirs.dirs` (Linux), potem `Dokumenty`
+    albo `Documents` (Windows, macOS, Linux po angielsku); gdy żadnego nie ma, katalog domowy."""
+    dirs = home / ".config" / "user-dirs.dirs"
+    if dirs.is_file():
+        for line in dirs.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("XDG_DOCUMENTS_DIR="):
+                value = line.split("=", 1)[1].strip().strip('"').replace("$HOME", str(home))
+                if value and Path(value).is_dir() and Path(value) != home:
+                    return Path(value)
+    for name in ("Dokumenty", "Documents"):
+        if (home / name).is_dir():
+            return home / name
+    return home
+
+
 def boot_text(st: Status | None, with_model: bool = True, accent: str = "green") -> Text:
     """Linie startowe pod logo (jak ekran startowy na stronie): sprawdzanie, potem ✓ (w kolorze motywu `accent`) albo ✗
     dla archiwum i modelu."""
@@ -183,6 +204,8 @@ def boot_text(st: Status | None, with_model: bool = True, accent: str = "green")
         return out
     if st.root:
         out.append_text(Text.assemble(("\n✓ ", accent), (f"archiwum: {clean(st.root.name)} · {documents_label(st.docs)}", "")))
+    elif st.setup:
+        out.append_text(Text.assemble(("\n– ", "dim"), ("archiwum jeszcze nie założone: zaczynamy poniżej", "dim")))
     else:
         out.append_text(Text.assemble(("\n✗ ", "red"), ("Nie widzę Twojego archiwum. Sprawdź, gdzie wskazuje /path", "")))
     if not with_model:
@@ -485,6 +508,7 @@ class MayaApp(App):
         self.last_status: Status | None = None  # ostatni sprawdzony stan (linie startowe na ekranie powitalnym)
         self.diagnoses: dict[Path, object] = {}  # ostatnie diagnozy z /check (podpowiedzi do "Popraw i wgraj")
         self.conversation = Conversation(maya.llm) if maya.llm else None  # pamięć rozmowy (tylko w RAM, tylko ta sesja)
+        self.onboarding_shown = False  # powitanie pierwszego uruchomienia pokazane w tej sesji (tylko raz)
         for name in MAYA_THEMES:
             self.register_theme(maya_theme(name))
         self.theme = "maya"
@@ -503,7 +527,9 @@ class MayaApp(App):
             yield Static(Text(MENU_HINT), id="menu-hint")
         with Horizontal(id="prompt-row"):
             yield Static("›", id="prompt-mark")
-            yield PromptInput(placeholder=PLACEHOLDER, id="prompt")
+            # Bez zaznaczania przy fokusie: tekst wpisany za użytkownika (np. "/me " po założeniu archiwum) nie może zniknąć
+            # przy pierwszej literze, a po kliknięciu przycisku powrót do pola nie zaznacza pytania do skasowania.
+            yield PromptInput(placeholder=PLACEHOLDER, id="prompt", select_on_focus=False)
         yield Footer(show_command_palette=False)  # Ctrl+P jest w BINDINGS z polskim opisem
 
     def _welcome(self) -> Vertical:
@@ -535,6 +561,37 @@ class MayaApp(App):
         model = Text.assemble(("● ", "green" if st.model_up else "red"), (st.model, ""))
         where = st.root.name if st.root else "archiwum niedostępne"
         self.query_one("#state", Static).update(Text.assemble(model, (" │ ", "dim"), ("▣ ", "dim"), f"{where} · {st.docs} dok."))
+        if st.setup and not self.onboarding_shown:
+            self.onboarding_shown = True
+            self.start_onboarding()
+
+    # --- pierwsze uruchomienie ---
+    def start_onboarding(self) -> None:
+        """Pierwsze uruchomienie (nic nie wskazuje archiwum): powitanie, obietnica prywatności i wybór miejsca archiwum.
+
+        "Załóż" tworzy folder i strukturę w proponowanym miejscu (`/path create`), "Wybierz inny folder" otwiera okno
+        wyboru (`/path choose`). Po założeniu archiwum Maya pyta o profil (`ask_who_you_are`).
+        """
+        target = documents_folder(self.home) / ARCHIVE_FOLDER
+        shown = f"~/{target.relative_to(self.home).as_posix()}" if target.is_relative_to(self.home) else str(target)
+        bubble = self.maya_says(Group(
+            Text("Cześć, jestem Maya. Zanim zaczniemy: gdzie założyć Twoje archiwum dokumentów?", style="bold"),
+            Text(f"Proponuję {clean(shown)}. Powstaną tam foldery na dokumenty i plik ZASADY.md; nic nie zostanie usunięte."),
+            Text(PRIVACY_NOTE, style="dim")))
+        self.call_after_refresh(bubble.add_actions, [(f"Załóż w {clean(shown)}", f"/path create @{target}"),
+                                                     ("Wybierz inny folder", "/path choose")])
+
+    def ask_who_you_are(self) -> None:
+        """Po założeniu archiwum, gdy profil jest pusty: pytanie, jak użytkownik nazywa się w dokumentach, i pole z `/me `."""
+        self.maya_says(Group(
+            Text("Jak nazywasz się w dokumentach?", style="bold"),
+            Text("Wpisz imię i nazwisko (albo nazwę swojej firmy) i naciśnij Enter. Dzięki temu wiem, która strona umowy "
+                 "czy rachunku to Ty. Zapisuję tylko nazwę i tylko na tym komputerze."),
+            Text("Kolejne nazwy (np. nazwisko panieńskie, firma) dodasz później tą samą komendą /me.", style="dim")))
+        prompt = self.query_one("#prompt", Input)
+        prompt.value = "/me "
+        prompt.cursor_position = len(prompt.value)
+        prompt.focus()
 
     # --- rozmowa: dymki ---
     def _chat(self) -> VerticalScroll:
@@ -1199,6 +1256,8 @@ class MayaApp(App):
     def _set_archive(self, path: Path, create: bool = False) -> None:
         """Nowe miejsce archiwum: sprawdzenie, (na życzenie) założenie struktury, przełączenie i zapis w konfiguracji."""
         path = path.expanduser()
+        if create and not path.exists():
+            path.mkdir(parents=True)  # tylko nowy, pusty folder (np. proponowany przy pierwszym uruchomieniu)
         if not path.is_dir():
             self.maya_says(Text(f"Nie ma takiego folderu: {clean(str(path))}", style="red"))
             return
@@ -1235,10 +1294,12 @@ class MayaApp(App):
         lines.append(Text(f"Zapamiętane na tym komputerze ({clean(str(saved))}).", style="dim"))
 
         def show() -> None:
-            """Aktualizacja ekranu w wątku interfejsu."""
+            """Aktualizacja ekranu w wątku interfejsu; w pierwszym uruchomieniu (pusty profil) od razu pytanie o imię."""
             bubble.show(Group(*lines))
             self.busy(False)
             self.refresh_state()
+            if self.onboarding_shown and not load_profile().names:
+                self.ask_who_you_are()
         self.call_from_thread(show)
 
     # --- tryb rozmowy ---

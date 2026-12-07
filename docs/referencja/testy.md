@@ -3,7 +3,7 @@
 
 # Katalog testów
 
-Funkcji testowych: **343** (przypadki parametryzowane liczą się w pytest osobno).
+Funkcji testowych: **351** (przypadki parametryzowane liczą się w pytest osobno).
 
 Generowany z docstringów testów. Jak uruchamiać i co obejmują: [04-testy-i-ewaluacja.md](../04-testy-i-ewaluacja.md).
 
@@ -19,7 +19,7 @@ Umowa abonamentowa (M-089): typ dodany samą mapą, podtypy, koniec umowy z okre
 | `test_operator_is_the_counterparty_and_subscriber_pays` | Operator to kontrahent (bez adresu w nazwie), abonent płaci: z profilem kierunek to wydatek. |
 | `test_contract_through_the_pipeline_gets_folder_end_date_and_tags` | Cały potok: umowa na telefon ląduje w 10_Abonamenty/telefon, karta ma koniec umowy, tagi abonamenty, telefon, rok, wygasa. |
 
-## `tests/test_archive.py` (13)
+## `tests/test_archive.py` (14)
 
 Wykrywanie korzenia archiwum (`find_archive_root`) i ścieżki względne.
 
@@ -40,6 +40,7 @@ Dysk sieciowy i USB są symulowane katalogami w `tmp_path`; prawdziwy dysk nie j
 | `test_relative_is_mode_independent` | Ta sama ścieżka względna działa w trybie dysk sieciowy i USB (dlatego karty trzymają względne). |
 | `test_from_relative_rejects_escape` | Ścieżki absolutne i z `..` z karty są odrzucane (nie da się wyjść poza archiwum). _(parametryzowany)_ |
 | `test_to_relative_rejects_outside` | Plik spoza archiwum nie dostanie ścieżki względnej. |
+| `test_archive_configured_only_when_something_points_to_it` | Pierwsze uruchomienie = ani ARCHIWUM_ROOT, ani ARCHIWUM_KANDYDACI (puste wartości się nie liczą). |
 
 ## `tests/test_cards.py` (14)
 
@@ -349,6 +350,18 @@ Test przekroju: wpływ -> karta -> indeks -> pytanie. Bez modelu (--no-model / l
 | `test_question_about_something_absent_says_dont_know_despite_a_generic_word` | "Czy mam umowę leasingu samochodu?": "leasing" i "samochód" nie występują nigdzie, a "umowę" to tylko ogólny typ, więc brak trafień ("Nie wiem"), a nie przypadkowa umowa (D-43). |
 | `test_paraphrase_with_a_specific_tag_still_finds_the_document` | "Ile zapłaciłem za prąd w czerwcu?": "zapłaciłem" i "czerwcu" nie występują, ale "prąd" to konkretny tag rachunku. |
 
+## `tests/test_privacy.py` (2)
+
+Obietnica prywatności (D-69): dane użytkownika nie opuszczają jego komputera.
+
+Jedyne połączenie sieciowe Mayi to klient modelu językowego (`maya/llm.py`), a domyślny model działa lokalnie (Ollama na
+localhost). Test pilnuje, żeby żaden inny moduł nie zaczął łączyć się z siecią, także po zmianach kontrybutorów.
+
+| test | co sprawdza |
+|---|---|
+| `test_only_the_model_client_uses_the_network` | Żaden moduł Mayi poza `maya/llm.py` nie importuje bibliotek sieciowych. |
+| `test_default_model_runs_on_this_computer` | Domyślny adres modelu to localhost: bez własnej zmiany konfiguracji pytania i dokumenty nie wychodzą z komputera. |
+
 ## `tests/test_profile.py` (9)
 
 Profil właściciela (`/me`): rozpoznawanie "to ja", kontrahent jako druga strona, zapis lokalny, brak zgadywania bez profilu.
@@ -446,7 +459,7 @@ Tagi: słownik zamknięty, wczytywanie (domyślny i własny), deterministyczne n
 | `test_broken_vocabulary_is_a_clear_error` | Błędna reguła (brak wzorca i pola, zły regex) to VocabularyError, nie zwykły wyjątek. _(parametryzowany)_ |
 | `test_missing_vocabulary_is_a_clear_error` | Brak obu plików słownika: czytelny błąd. |
 
-## `tests/test_tui.py` (35)
+## `tests/test_tui.py` (40)
 
 Widok pełnoekranowy (`maya --tui`, Textual): powitanie, pytania, dymki, źródła, menu `/` i `@`, komendy, wgrywanie
 z oknem wyboru i planem, diagnoza pliku, motywy.
@@ -490,6 +503,11 @@ Aplikacja działa w trybie bez ekranu (`run_test`) z atrapą warstwy usług, wi�
 | `test_fix_and_upload_after_check_lets_you_correct_fields_including_tax_year` | Kacper: po /check z błędnymi polami ma być "Popraw i wgraj": okno wypełnione tym, co Maya rozpoznała; poprawione pola (typ, podtyp, kontrahent, data, rok podatkowy) idą do planu, zapis dopiero po "Zapisz", oryginał zostaje; drugi raz ten sam plik: "już jest w archiwum". |
 | `test_many_actions_are_a_clickable_list_not_a_row_that_runs_off_screen` | Kacper: przyciski uciekały w prawo. Więcej niż dwie akcje to lista w dymku; Enter na pozycji wykonuje jej komendę, a fokus wraca do pola pytania. |
 | `test_success_messages_use_the_theme_colour_not_hard_coded_green` | Kacper: zieleń i żółć na sztywno "nie pasują kompletnie": komunikat sukcesu (/okf) jest w kolorze motywu, także po zmianie motywu. |
+| `test_first_run_creates_archive_in_documents_and_asks_who_you_are` | D-69: nowy użytkownik (nic nie wskazuje archiwum) widzi powitanie z obietnicą prywatności i dwa przyciski; "Załóż" tworzy ~/Dokumenty/Maya-archiwum ze strukturą i zapamiętuje je lokalnie, potem Maya pyta o imię i wpisuje `/me `, a Enter zapisuje profil tylko w konfiguracji użytkownika. |
+| `test_first_run_other_folder_opens_picker` | Przycisk "Wybierz inny folder" przy pierwszym uruchomieniu otwiera okno wyboru folderu. |
+| `test_configured_but_missing_archive_is_not_a_first_run` | Wskazane, ale niedostępne archiwum (np. odłączony pendrive) to nie pierwsze uruchomienie: Maya niczego nie proponuje założyć, tylko mówi, że go nie widzi. |
+| `test_documents_folder_follows_user_dirs_then_common_names` | Folder dokumentów: XDG_DOCUMENTS_DIR z user-dirs.dirs, potem Dokumenty/Documents, a bez nich katalog domowy. |
+| `test_boot_line_on_first_run_is_calm_not_an_error` | Pierwsze uruchomienie to nie awaria: pod logo "archiwum jeszcze nie założone" zamiast czerwonego ✗. |
 
 ## `tests/test_tui_suggest.py` (8)
 

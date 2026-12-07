@@ -37,6 +37,18 @@ def _is_usable(path: Path) -> bool:
         return False
 
 
+def archive_configured(env: dict[str, str] | None = None) -> bool:
+    """Czy cokolwiek wskazuje archiwum (`ARCHIWUM_ROOT` albo `ARCHIWUM_KANDYDACI`).
+
+    False oznacza pierwsze uruchomienie: Maya prowadzi przez założenie archiwum. True przy niedostępnym archiwum to inna
+    sytuacja (np. odłączony pendrive) i wtedy Maya niczego nie zakłada sama.
+    """
+    if env is None:
+        load_env()
+        env = os.environ  # type: ignore[assignment]
+    return bool(env.get(ENV_VAR, "").strip() or candidates_from_env(env))
+
+
 def find_archive_root(
     candidates: Sequence[Path] | None = None, env: dict[str, str] | None = None
 ) -> Path:

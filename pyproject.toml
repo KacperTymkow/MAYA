@@ -36,3 +36,5 @@ force-include = { "skille" = "maya/skille" }
 testpaths = ["tests"]
 markers = ["integration: wymaga działającej Ollamy z modelem (uruchamiaj ręcznie: pytest -m integration)"]
 addopts = "-m 'not integration'"
+# Test wiszący dłużej niż 2 minuty: stosy wszystkich wątków w logu (CI przerwałby go dopiero po 15-20 min bez śladu).
+faulthandler_timeout = 120
